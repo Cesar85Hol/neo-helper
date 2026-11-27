@@ -359,3 +359,19 @@
 ### Prossimi passi
 1. Cesar legge la pull request e la unisce.
 2. **P4:** baseline congelate, sul ramo `m2-p4-baselines`, partendo dai backbone liberi (ImageNet e DINOv2) con la prova di download.
+
+## 2026-11-28 — P4 iniziato: backbone liberi e vista "Modelli"
+- **Prima pull request unita da Cesar** (#37). Il merge resta manuale, per scelta: è il momento del controllo.
+- **Ramo `m2-p4-baselines`.** Nel catalogo i tre backbone liberi, a revisione fissata, verificati con SHA-256: ResNet-50 (102 MB), ViT-B/16 (346 MB), DINOv2 ViT-L/14 (1,22 GB). **Scaricati**, tutte le impronte corrette; licenza Apache 2.0 (ImageNet ha termini solo per la ricerca: da ricordare fuori dalla tesi).
+- **`neo/backbones.py`:** carica ogni backbone dai nostri pesi verificati, lo congela, prepara l'immagine a 224 pixel (cambia solo la normalizzazione dei colori) e descrive l'architettura. Numeri letti dal codice: ResNet-50 23,5 milioni di parametri, vettore 2.048; ViT-B/16 85,8 milioni, 196 tasselli, 12 blocchi, vettore 768; DINOv2 303,2 milioni, 256 tasselli, 24 blocchi, vettore 1.024. 13 test nuovi (66 in tutto).
+- **Connettore Hugging Face** usato per confrontare i parametri con le schede dei modelli (25,6, 86,6 e 304,4 milioni compreso il classificatore, che noi togliamo).
+- **Dashboard, nuova vista "Modelli e architettura"**, su richiesta di Cesar:
+  1. l'architettura di Neo Helper: cosa si costruisce una volta e cosa succede a ogni foto, con lo stato di ogni blocco e il segno "Sei qui";
+  2. il pacchetto P4: cosa è congelato (DINOv2: 303 milioni di pesi) e cosa si addestra (la testa: 7.175 pesi);
+  3. dentro i modelli: disegni di CNN e ViT, con i numeri letti dal codice;
+  4. confronto dei sei modelli (RQ1).
+- Schede del codice aggiornate con la scheda di `neo/backbones.py`.
+
+### Prossimi passi
+1. Calcolare e salvare i vettori delle 10.015 immagini con i tre backbone.
+2. Testa lineare e metriche sulla validazione; poi pull request di P4a.

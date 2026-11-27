@@ -1,7 +1,7 @@
 # 14 — Schede del codice della Milestone 2
 
-> Una scheda per ogni file di codice scritto finora (pacchetti P1–P3), in italiano e in parole semplici, pensata per essere **ascoltata** con NotebookLM.
-> Aggiornata al 28 novembre 2026. Il codice vero è in inglese, in `ml/neo/`; la mappa visiva di come i file si collegano è nella vista "Codice" della [dashboard della M2](dashboard/neo_helper_M2.html).
+> Una scheda per ogni file di codice scritto finora (pacchetti P1–P3 e inizio di P4), in italiano e in parole semplici, pensata per essere **ascoltata** con NotebookLM.
+> Aggiornata al 28 novembre 2026, con il modulo dei backbone di P4. Il codice vero è in inglese, in `ml/neo/`; la mappa visiva di come i file si collegano è nella vista "Codice" della [dashboard della M2](dashboard/neo_helper_M2.html).
 
 ## Come leggere queste schede
 Ogni scheda risponde alle stesse domande:
@@ -49,7 +49,7 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 ### `neo/data/sources.py` — il catalogo
 - **A cosa serve:** è l'elenco di tutto ciò che si può scaricare. Per ogni dataset o modello: titolo, licenza, DOI, versione e, per ogni file, indirizzo, dimensione e **impronta digitale** (il checksum).
 - **Perché le impronte sono scritte qui:** sono state lette dagli archivi una volta e fissate. Un file scaricato è accettato solo se la sua impronta coincide: così tutti lavorano esattamente sugli stessi file.
-- **Contenuto oggi:** HAM10000 (dal Dataverse di Harvard), annotazioni di Chanda (da Figshare), pesi di MONET (da Hugging Face, versione fissata). I file sono divisi in gruppi: "core" è quello essenziale, gli altri (maschere, test ISIC 2018, studio con i lettori) si scaricano su richiesta.
+- **Contenuto oggi:** HAM10000 (dal Dataverse di Harvard), annotazioni di Chanda (da Figshare), pesi di MONET e dei tre backbone liberi di P4 (da Hugging Face, versione fissata). I file sono divisi in gruppi: "core" è quello essenziale, gli altri (maschere, test ISIC 2018, studio con i lettori) si scaricano su richiesta.
 - **Test:** `test_data.py` controlla che ogni voce sia completa e che senza opzioni si scarichi solo il gruppo essenziale.
 
 ### `neo/data/split.py` — la divisione per lesione
@@ -114,6 +114,17 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **Il limite trovato:** sulle dermoscopie MONET funziona per i peli, non per penna, righello, adesivo, bordo nero e bolle, perché confonde il colore della lesione con l'artefatto.
 - **Test:** sei test in `test_concepts.py`, su vettori costruiti a mano, senza caricare il modello vero.
 
+### `neo/backbones.py` — i backbone congelati (P4)
+- **A cosa serve:** carica i modelli già addestrati che trasformano un'immagine in un vettore di numeri: ResNet-50, ViT-B/16 e DINOv2 ViT-L/14. Sono **congelati**: i loro pesi non cambiano mai. Dalle nostre immagini imparerà solo la "testa", un piccolo strato finale.
+- **Da dove vengono i pesi:** sempre dai file scaricati e verificati con `neo-data download`, mai da una cartella automatica. Così si sa esattamente quale file è stato usato.
+- **La stessa immagine per tutti:** il lato corto portato a 224 pixel e un ritaglio centrale di 224 per 224. Cambia solo la normalizzazione dei colori, perché ogni modello si aspetta i colori con cui è stato addestrato.
+- **Due famiglie di modelli:**
+  - **ResNet-50** è una rete convoluzionale: guarda l'immagine con piccoli filtri, in quattro stadi (3, 4, 6 e 3 blocchi), rimpicciolendola da 56 a 7 pixel per lato; alla fine fa una media e ottiene 2.048 numeri.
+  - **ViT-B/16 e DINOv2** sono vision transformer: tagliano l'immagine in tasselli (196 di 16 pixel, o 256 di 14 pixel), li fanno "parlare" tra loro in 12 o 24 blocchi di attenzione, e riassumono tutto in un vettore di 768 o 1.024 numeri.
+- **Funzioni:** `build` costruisce il modello senza classificatore e lo blocca; `preprocess` prepara l'immagine; `describe` restituisce i numeri dell'architettura (dimensione del vettore, blocchi, tasselli, parametri), che finiscono anche nella dashboard.
+- **Un dato che fa capire il metodo:** DINOv2 ha circa 303 milioni di pesi congelati, mentre la testa ne avrà poco più di 7.000. Si addestra circa un peso ogni 42.000.
+- **Test:** tredici test in `test_backbones.py`: dimensione dei vettori e numero di parametri, tasselli e blocchi, i quattro stadi della ResNet, il congelamento, il ritaglio a 224, il messaggio se mancano i pesi, e che i pesi veri sostituiscano davvero quelli casuali.
+
 ### `neo/check.py` — il controllo dell'ambiente
 - **A cosa serve:** è il comando `neo-check`. Stampa le versioni dei programmi, i motori disponibili e la cartella dei dati, poi fa una prova: costruisce un piccolo modello e trasforma 10 immagini finte in vettori.
 - **Perché serve:** in un minuto dice se l'ambiente funziona, su un computer nuovo o dopo un aggiornamento.
@@ -164,7 +175,7 @@ Deciso da Cesar il 28 novembre 2026: tre strumenti insieme.
 ## Numeri a oggi
 | Voce | Valore |
 |------|--------|
-| File di codice | 13 |
+| File di codice | 14 |
 | Righe di codice | circa 1.300 |
-| Test | 52, tutti superati |
+| Test | 66, tutti superati |
 | Comandi | `neo-check`, `neo-data` con 6 sottocomandi |

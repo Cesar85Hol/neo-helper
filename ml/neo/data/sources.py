@@ -240,7 +240,78 @@ MONET = Source(
     ),
 )
 
-SOURCES: dict[str, Source] = {s.key: s for s in (HAM10000, CHANDA2024, MONET)}
+
+def _timm_weights(
+    key: str,
+    repo: str,
+    revision: str,
+    date: str,
+    title: str,
+    weights: tuple[int, str],
+    config: tuple[int, str],
+    card: tuple[int, str],
+) -> Source:
+    """A backbone published by timm on Hugging Face: weights, config and model card.
+
+    ``weights`` is (size, SHA-256); ``config`` and ``card`` are (size, git blob hash).
+    """
+    base = f"https://huggingface.co/{repo}/resolve/{revision}"
+    return Source(
+        key=key,
+        title=title,
+        license="Apache-2.0",
+        license_url="https://www.apache.org/licenses/LICENSE-2.0",
+        doi="",
+        landing_page=f"https://huggingface.co/{repo}",
+        version=f"Hugging Face revision {revision[:7]} ({date})",
+        checked="2026-11-28",
+        folder="weights",
+        files=(
+            RemoteFile(
+                "model.safetensors", f"{base}/model.safetensors", weights[0], f"sha256:{weights[1]}"
+            ),
+            RemoteFile("config.json", f"{base}/config.json", config[0], f"gitsha1:{config[1]}"),
+            RemoteFile("README.md", f"{base}/README.md", card[0], f"gitsha1:{card[1]}"),
+        ),
+    )
+
+
+# Frozen backbones for the baselines of package P4 (free licences). The
+# dermatology backbones (PanDerm, Derm Foundation) are added separately.
+RESNET50_IN1K = _timm_weights(
+    "resnet50_in1k",
+    "timm/resnet50.a1_in1k",
+    "767268603ca0cb0bfe326fa87277f19c419566ef",
+    "2025-07-11",
+    "ResNet-50 trained on ImageNet-1k (timm, recipe A1)",
+    weights=(102469840, "773525d5821de224f8f30c33377b7a795d7863e08522698200d3217d3f2a41bb"),
+    config=(756, "a46d4b41419f9be488db0b62bf8fe9f39f49ebea"),
+    card=(38435, "b26d6a2b2362e10f3f4af33e65641cd84bc1ce87"),
+)
+VIT_BASE_IN21K = _timm_weights(
+    "vit_base_in21k",
+    "timm/vit_base_patch16_224.augreg2_in21k_ft_in1k",
+    "063c6c38a5d8510b2e57df480445e94b231dad2c",
+    "2025-01-20",
+    "ViT-B/16 trained on ImageNet-21k, fine-tuned on ImageNet-1k (timm, AugReg2)",
+    weights=(346284714, "32aa17d6e17b43500f531d5f6dc9bc93e56ed8841b8a75682e1bb295d722405b"),
+    config=(588, "f0720d24e4853d07f05d08e7d390553fd85d2b60"),
+    card=(3900, "91ee69ae825e5fecd0ded368756441b5986610b8"),
+)
+DINOV2_VITL14 = _timm_weights(
+    "dinov2_vitl14",
+    "timm/vit_large_patch14_dinov2.lvd142m",
+    "4741e1cafbf45415e77074bb0cb42dba76c8684a",
+    "2025-01-20",
+    "DINOv2 ViT-L/14, self-supervised on LVD-142M (Meta, via timm)",
+    weights=(1217502758, "0424a5d1b515278cba3c6640ccbeaacc41de59d3a93df0dd5e494285eea2b355"),
+    config=(616, "5873223cd12446cc5371ecb58a6df8b028df877a"),
+    card=(4011, "3d5aa95f716077ea691039ff9338145c63a27ca6"),
+)
+
+SOURCES: dict[str, Source] = {
+    s.key: s for s in (HAM10000, CHANDA2024, MONET, RESNET50_IN1K, VIT_BASE_IN21K, DINOV2_VITL14)
+}
 
 
 def get_source(key: str) -> Source:
