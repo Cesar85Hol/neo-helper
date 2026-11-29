@@ -7,6 +7,7 @@
     neo-data duplicates ham10000          # look for duplicate images
     neo-data split ham10000               # create the train / validation / test split by lesion
     neo-data artifacts ham10000           # score image artifacts (MONET concepts, dark corners)
+    neo-data embed ham10000               # image vectors of every frozen backbone, saved once
 
 Downloads are a dry run unless ``--yes`` is given.
 """
@@ -146,6 +147,26 @@ def cmd_artifacts(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_embed(args: argparse.Namespace) -> int:
+    # Imported here: loading the model libraries is slow and other commands do not need them.
+    import time
+
+    from neo import backbones
+
+    frame = registry.load(args.dataset)
+    keys = args.backbones.split(",") if args.backbones else sorted(backbones.BACKBONES)
+    for key in keys:
+        backbones.get_backbone(key)  # fail early on a wrong name
+    for key in keys:
+        vectors_path, _ = backbones.vectors_paths(key, args.dataset)
+        print(f"{key}: {len(frame)} images -> {vectors_path}")
+        start = time.perf_counter()
+        vectors = backbones.cached_vectors(key, frame, args.dataset, args.device, progress=True)
+        seconds = time.perf_counter() - start
+        print(f"  vectors {vectors.shape[0]} x {vectors.shape[1]} in {seconds:.0f} s")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="neo-data", description="Datasets of Neo Helper.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -178,6 +199,12 @@ def main(argv: list[str] | None = None) -> int:
     audit.add_argument("dataset", choices=sorted(REGISTRY_BUILDERS))
     audit.add_argument("--device", default="auto", help="auto, cpu, mps or cuda.")
     audit.set_defaults(run=cmd_artifacts)
+
+    embed = commands.add_parser("embed", help="Compute the image vectors of the backbones.")
+    embed.add_argument("dataset", choices=sorted(REGISTRY_BUILDERS))
+    embed.add_argument("--backbones", help="Comma-separated backbone keys (default: all).")
+    embed.add_argument("--device", default="auto", help="auto, cpu, mps or cuda.")
+    embed.set_defaults(run=cmd_embed)
 
     args = parser.parse_args(argv)
     return args.run(args)

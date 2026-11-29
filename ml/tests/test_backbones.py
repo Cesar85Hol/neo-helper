@@ -3,6 +3,7 @@
 disk and is skipped otherwise."""
 
 import numpy as np
+import pandas as pd
 import pytest
 import torch
 from PIL import Image
@@ -88,3 +89,45 @@ def test_real_weights_are_loaded(key, random_models):
     first = next(iter(trained.state_dict().values()))
     random = next(iter(random_models[key].state_dict().values()))
     assert not torch.equal(first, random)  # the file really replaced the random weights
+
+
+def fake_registry(folder, count=5):
+    """A tiny registry with real JPEG files in a temporary data folder."""
+    images = folder / "raw" / "fake" / "images"
+    images.mkdir(parents=True)
+    rng = np.random.default_rng(0)
+    rows = []
+    for number in range(count):
+        name = f"img{number}.jpg"
+        pixels = rng.integers(0, 255, (60, 80, 3), dtype=np.uint8)
+        Image.fromarray(pixels).save(images / name)
+        rows.append({"uid": f"fake/{number}", "file": f"raw/fake/images/{name}"})
+    return pd.DataFrame(rows)
+
+
+def test_one_vector_per_image_in_order(random_models, tmp_path):
+    frame = fake_registry(tmp_path)
+    model = random_models["resnet50_in1k"]
+    files = [tmp_path / f for f in frame["file"]]
+    together = backbones.embed_images(files, model, torch.device("cpu"), batch_size=2)
+    alone = backbones.embed_images(files[3:4], model, torch.device("cpu"))
+    assert together.shape == (5, 2048) and together.dtype == np.float32
+    np.testing.assert_allclose(together[3], alone[0], rtol=1e-4, atol=1e-5)  # batches keep order
+
+
+def test_vectors_are_saved_and_reused(monkeypatch, tmp_path, random_models):
+    monkeypatch.setenv("NEO_DATA_DIR", str(tmp_path))
+    frame = fake_registry(tmp_path, count=3)
+    calls = []
+
+    def fake_build(key, pretrained=True):
+        calls.append(key)
+        return random_models[key]
+
+    monkeypatch.setattr(backbones, "build", fake_build)
+    first = backbones.cached_vectors("resnet50_in1k", frame, "fake", "cpu")
+    second = backbones.cached_vectors("resnet50_in1k", frame, "fake", "cpu")
+    assert calls == ["resnet50_in1k"]  # the second time the vectors come from disk
+    np.testing.assert_array_equal(first, second)
+    backbones.cached_vectors("resnet50_in1k", frame.iloc[:2], "fake", "cpu")
+    assert len(calls) == 2  # a different image list means new vectors

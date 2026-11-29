@@ -15,13 +15,18 @@ training, because a model expects the colours it was trained with.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import timm
 import torch
+from PIL import Image
 from torchvision import transforms
 
+from neo import device as devices
 from neo import paths
 from neo.data.sources import SOURCES
 
@@ -140,3 +145,64 @@ def describe(key: str, model: torch.nn.Module) -> dict:
         stages = [len(getattr(model, f"layer{i}")) for i in range(1, 5)]
         facts.update({"stages": stages, "blocks": sum(stages)})
     return facts
+
+
+def embed_images(
+    files: list[Path],
+    model: torch.nn.Module,
+    device: torch.device,
+    batch_size: int = 32,
+    progress: bool = False,
+) -> np.ndarray:
+    """Return one vector per image file (float32, n x vector size).
+
+    The vectors are not normalised: the head (package P4) standardises them.
+    """
+    prepare = preprocess(model)
+
+    def load(path: Path) -> torch.Tensor:
+        with Image.open(path) as image:
+            return prepare(image.convert("RGB"))
+
+    model = model.to(device)
+    chunks = []
+    with ThreadPoolExecutor(8) as pool, torch.inference_mode():
+        for start in range(0, len(files), batch_size):
+            batch = torch.stack(list(pool.map(load, files[start : start + batch_size])))
+            chunks.append(model(batch.to(device)).float().cpu())
+            done = min(start + batch_size, len(files))
+            if progress and (done % (batch_size * 20) == 0 or done == len(files)):
+                print(f"  {done} / {len(files)} images", flush=True)
+    return torch.cat(chunks).numpy()
+
+
+def vectors_paths(key: str, source: str) -> tuple[Path, Path]:
+    """Files of the saved vectors of one backbone on one registry, and their image list."""
+    folder = paths.subdir("embeddings", create=True)
+    return folder / f"{key}_{source}.npy", folder / f"{key}_{source}_uids.csv"
+
+
+def cached_vectors(
+    key: str,
+    frame: pd.DataFrame,
+    source: str,
+    device: torch.device | str = "auto",
+    progress: bool = False,
+) -> np.ndarray:
+    """Vectors of every image of a registry, computed once and saved in ``embeddings/``.
+
+    The saved file is reused only if it lists exactly the same images in the
+    same order; otherwise the vectors are computed again.
+    """
+    vectors_path, uids_path = vectors_paths(key, source)
+    if vectors_path.is_file() and uids_path.is_file():
+        if pd.read_csv(uids_path)["uid"].tolist() == frame["uid"].tolist():
+            return np.load(vectors_path)
+    if isinstance(device, str):
+        device = devices.select_device(device)
+    model = build(key)
+    root = paths.data_dir()
+    vectors = embed_images([root / f for f in frame["file"]], model, device, progress=progress)
+    np.save(vectors_path, vectors)
+    frame[["uid"]].to_csv(uids_path, index=False)
+    return vectors
