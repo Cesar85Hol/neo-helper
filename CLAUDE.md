@@ -40,3 +40,6 @@ Three tools together, for every work package from M2-P4 on:
 1. **Dashboard** — regenerate `docs/dashboard/neo_helper_M2.html` with `tools/build_dashboard_m2.py` at the end of the package; write the three-language descriptions of new modules and tests.
 2. **One pull request per package** — work on a branch (e.g. `m2-p4-baselines`), never commit package work directly to `main`. The PR body (English) has a guided tour: which files to read, in which order, and why; add short inline review comments on the key lines. Cesar reviews and merges; never merge it yourself.
 3. **Code cards** — update `docs/14_schede_codice_M2.md` (Italian, spoken style, one card per module) and rebuild the Word with `tools/build_word.sh`, for NotebookLM.
+
+## Word files per package (decided 2026-12-01)
+- From M2-P4 on, every package has its own Word summary with only that package's progress, named `M<milestone>_P<package>_<topic>.docx` (e.g. `outputs/milestone2/M2_P4_baseline_congelate.docx`), so files sort in order and are not confused. Its source is one Markdown summary in `docs/` (e.g. `docs/15_riassunto_M2_P4.md`), added to `tools/build_word.sh`. Update the same file while the package goes on (P4a, P4b, ...).
