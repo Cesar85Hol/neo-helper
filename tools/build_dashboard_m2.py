@@ -306,6 +306,14 @@ def collect_models() -> list[dict]:
     return models
 
 
+def collect_results() -> list[dict]:
+    """Baseline results on validation, from the summary table written by neo-baseline."""
+    table = ROOT / "ml" / "results" / "baselines_ham10000_validation.csv"
+    if not table.is_file():
+        return []
+    return pd.read_csv(table).to_dict(orient="records")
+
+
 def collect_git() -> dict:
     remote = subprocess.run(
         ["git", "remote", "get-url", "origin"], check=False, cwd=ROOT, capture_output=True, text=True
@@ -342,6 +350,7 @@ def main() -> int:
         "data": collect_data(),
         "git": collect_git(),
         "models": collect_models(),
+        "results": collect_results(),
         "figures": sorted(p.name for p in (ROOT / "docs" / "figures").glob("eda_*.png")),
     }
     payload = json.dumps(facts, ensure_ascii=False, separators=(",", ":"), default=str).replace("</", "<\\/")

@@ -39,6 +39,8 @@ Runs the tests. Each test is listed by name with its result (`PASSED`, `FAILED` 
 | `tests/test_split_and_duplicates.py` | no lesion in two parts; 70/15/15 fractions; class proportions kept; same seed gives the same split; leaks and missing images are detected; a published split is not overwritten; duplicates found and classified; charts drawn and saved |
 | `tests/test_concepts.py` | concept score high when the image matches the words, low when it does not; averaging over terms and templates; scores between 0 and 1; clear message when the weights are missing; cached vectors reused only for the same images |
 | `tests/test_artifacts.py` | dark corners: none on a full-frame picture, present with a round field of view, smaller with a wider opening, not triggered by a dark lesion in the centre |
+| `tests/test_backbones.py` | every backbone has pinned, verified weights; vector size and number of parameters; patches and blocks of the vision transformers; four stages of ResNet-50; backbones frozen; images prepared as a 224 × 224 square; clear message when the weights are missing; real weights loaded; one vector per image in order; saved vectors reused only for the same images |
+| `tests/test_baseline.py` | malignancy score, specificity at fixed sensitivity and partial AUC on hand-computed examples; bootstrap draws whole lesions and is reproducible; linear head learns separable classes; cross-validation never splits a lesion; the test part is never used; all subgroups reported; runs recorded in MLflow |
 
 The tests never use the network or the real datasets: they work on small fake files in a temporary folder.
 
@@ -86,6 +88,11 @@ Datasets, licences and the registry format are described in [data/README.md](dat
 | `neo/data/` | dataset catalogue, downloads, data registry, duplicate search, split by lesion (`neo-data`) |
 | `neo/concepts.py` | MONET concept scores (image and text in the same vector space) |
 | `neo/plots.py` | chart helpers with one colour-blind-safe style |
+| `neo/backbones.py` | frozen backbones (ResNet-50, ViT-B/16, DINOv2): loading, image preparation, vectors saved once |
+| `neo/heads.py` | linear head: standardisation + logistic regression, C chosen by cross-validation by lesion |
+| `neo/metrics.py` | metrics with confidence intervals (bootstrap by lesion) |
+| `neo/baseline.py` | baselines on validation, by subgroup, recorded in MLflow (`neo-baseline`) |
+| `results/` | summary tables of the baselines (validation only) |
 | `notebooks/` | analysis notebooks, committed without outputs |
 | `splits/` | published train / validation / test splits (never regenerated) |
 | `tests/` | automatic tests |
@@ -94,6 +101,9 @@ Datasets, licences and the registry format are described in [data/README.md](dat
 | Purpose | Command |
 |---------|---------|
 | Show the datasets and what is on disk | `uv run neo-data list` |
+| Compute the image vectors of the backbones | `uv run neo-data embed ham10000` |
+| Train and measure the baselines on validation | `uv run neo-baseline ham10000` |
+| Look at the runs in MLflow | `uv run mlflow ui --backend-store-uri "sqlite:///$HOME/neo-helper-data/mlruns/mlflow.db"` |
 | Add a library | `uv add name` |
 | Add a development tool | `uv add --dev name` |
 | Check the code style | `uv run ruff check .` |

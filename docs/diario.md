@@ -375,3 +375,27 @@
 ### Prossimi passi
 1. Calcolare e salvare i vettori delle 10.015 immagini con i tre backbone.
 2. Testa lineare e metriche sulla validazione; poi pull request di P4a.
+
+## 2026-11-30 — P4a: prime linee di base con backbone congelati
+- **Vettori:** nuovo comando `neo-data embed ham10000`. Le 10.015 immagini passano una volta in ciascun backbone, sulla GPU del Mac: ResNet-50 in 75 secondi, ViT-B/16 in 154, DINOv2 in 11 minuti. File in `~/neo-helper-data/embeddings/` con l'elenco delle immagini. Controlli: nessun valore rotto, ordine uguale al registro; 2 coppie di righe identiche (doppioni esatti già noti, mai tra lesioni diverse).
+- **Testa lineare** (`neo/heads.py`): standardizzazione + regressione logistica a classi bilanciate. C scelto tra 8 valori con 5 fold per lesione dentro il solo addestramento.
+- **Metriche** (`neo/metrics.py`): accuratezza bilanciata, AUC per classe, punteggio di malignità (akiec + bcc + mel) con AUC, specificità a sensibilità 90/95%, AUC parziale sopra 80% di sensibilità; intervalli al 95% con 1.000 rimescolamenti **per lesione**.
+- **Comando `neo-baseline ham10000`** (`neo/baseline.py`): misura sulla **sola validazione** (1.509 immagini, 283 maligne), in tutto e per centro, con e senza bordo nero, solo istologia. Prove registrate in **MLflow** locale (`~/neo-helper-data/mlruns`); tabella in `ml/results/`.
+- **Risultati (validazione):**
+
+  | | ResNet-50 | ViT-B/16 | DINOv2 ViT-L/14 |
+  |---|---|---|---|
+  | Accuratezza bilanciata | 0,616 | 0,689 | 0,682 |
+  | AUC maligno/benigno | 0,881 | 0,913 | 0,911 |
+  | Specificità a sensibilità 95% | 0,543 | 0,613 | 0,644 |
+  | AUC solo istologia | 0,792 | 0,846 | 0,835 |
+
+  ViT-B/16 e DINOv2 alla pari, ResNet-50 sotto. Sulle sole diagnosi istologiche l'AUC scende di circa 7 punti e nessun centro, da solo, arriva al risultato complessivo: parte del risultato viene dalla differenza tra centri (il confondimento visto nell'EDA). Con il bordo nero l'AUC è un po' più bassa, ma gli intervalli si sovrappongono. vidir_molemax ha solo 3 maligne in validazione: non interpretabile.
+- **Due errori trovati e corretti:**
+  1. la prima prova cercava la parte `validation`, ma nella divisione si chiama `val`: nessuna immagine, il programma si è fermato. Ora c'è un controllo e un test sui nomi delle parti;
+  2. C scelto sul bordo della griglia (0,001 era il valore più piccolo): griglia allargata a 0,0001–1 e avviso automatico. DINOv2 è passato a C = 0,003.
+- MLflow 3.18 aggiunto all'ambiente. Dashboard: risultati di P4a nella vista "Modelli", due nuovi passi nel flusso, testi dei moduli e dei test nuovi. Schede del codice: `metrics`, `heads`, `baseline`. 80 test superati.
+
+### Prossimi passi
+1. Cesar legge e unisce la pull request di P4a.
+2. **P4b, PanDerm:** pesi su Google Drive senza impronta e codice degli autori da usare, da valutare insieme prima di scaricare.

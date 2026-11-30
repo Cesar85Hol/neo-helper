@@ -56,7 +56,7 @@ The research documentation in `docs/` is written in Italian.
 ## Status
 - [x] Phase 0 — Documentation set-up
 - [x] Phase 1 — Literature review (**Milestone 1 closed on 2026-11-10**; summary in [docs/10_dashboard_M1.md](docs/10_dashboard_M1.md))
-- [ ] Phase 2 — Data and baselines (in progress: environment, data registry and HAM10000 done)
+- [ ] Phase 2 — Data and baselines (in progress: environment, data registry, HAM10000 and the first frozen-backbone baselines done)
 - [ ] Phase 3 — Model and evaluation
 - [ ] Phase 4 — Agents and MCP
 - [ ] Phase 5 — Web app
