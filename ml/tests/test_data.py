@@ -1,6 +1,7 @@
 """Tests for the dataset catalogue, downloads, archive extraction and registry."""
 
 import hashlib
+import re
 import zipfile
 
 import pandas as pd
@@ -48,7 +49,9 @@ def fake_metadata() -> pd.DataFrame:
 
 def test_catalogue_entries_are_complete():
     for source in SOURCES.values():
-        assert source.license and source.doi and source.files
+        assert source.license and source.files
+        # Datasets and papers have a DOI; model weights are identified by a pinned revision.
+        assert source.doi or (source.folder == "weights" and "revision" in source.version)
         names = [f.name for f in source.files]
         assert len(names) == len(set(names))
         for remote in source.files:
@@ -204,3 +207,13 @@ def test_build_registry_end_to_end(data_dir):
     assert len(loaded) == 4
     assert loaded["malignant"].tolist() == [True, True, False, True]
     assert len(registry.load()) == 4
+
+
+def test_backbones_are_pinned_and_verified_by_sha256():
+    for key in ("resnet50_in1k", "vit_base_in21k", "dinov2_vitl14"):
+        source = SOURCES[key]
+        assert source.folder == "weights" and source.license == "Apache-2.0"
+        weights = next(f for f in source.files if f.name == "model.safetensors")
+        assert weights.checksum.startswith("sha256:")
+        # Pinned to one revision: a 40-character commit id in every address.
+        assert all(re.search(r"/resolve/[0-9a-f]{40}/", f.url) for f in source.files)

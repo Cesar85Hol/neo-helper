@@ -56,7 +56,7 @@ La documentazione di ricerca in `docs/` è scritta in italiano.
 ## Stato
 - [x] Fase 0 — Impostazione della documentazione
 - [x] Fase 1 — Revisione della letteratura (**Milestone 1 chiusa il 2026-11-10**; riepilogo in [docs/10_dashboard_M1.md](docs/10_dashboard_M1.md))
-- [ ] Fase 2 — Dati e baseline (in corso: fatti ambiente, registro dati e HAM10000)
+- [ ] Fase 2 — Dati e baseline (in corso: fatti ambiente, registro dati, HAM10000 e le prime baseline con backbone congelati)
 - [ ] Fase 3 — Modello e valutazione
 - [ ] Fase 4 — Agenti e MCP
 - [ ] Fase 5 — Web app

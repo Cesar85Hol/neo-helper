@@ -56,7 +56,7 @@ La documentación de investigación en `docs/` está escrita en italiano.
 ## Estado
 - [x] Fase 0 — Preparación de la documentación
 - [x] Fase 1 — Revisión de la literatura (**Hito 1 cerrado el 2026-11-10**; resumen en [docs/10_dashboard_M1.md](docs/10_dashboard_M1.md))
-- [ ] Fase 2 — Datos y líneas base (en curso: hechos el entorno, el registro de datos y HAM10000)
+- [ ] Fase 2 — Datos y líneas base (en curso: hechos el entorno, el registro de datos, HAM10000 y las primeras líneas base con modelos congelados)
 - [ ] Fase 3 — Modelo y evaluación
 - [ ] Fase 4 — Agentes y MCP
 - [ ] Fase 5 — Aplicación web
