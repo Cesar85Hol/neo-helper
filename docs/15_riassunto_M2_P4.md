@@ -1,6 +1,6 @@
 # 15 — Milestone 2, pacchetto 4: le baseline con backbone congelati
 
-> Riassunto del solo pacchetto P4 della Milestone 2, scritto per essere letto o ascoltato senza aprire il codice. Aggiornato al 1° dicembre 2026: è fatta la prima parte, **P4a**, con i tre backbone a licenza libera.
+> Riassunto del solo pacchetto P4 della Milestone 2, scritto per essere letto o ascoltato senza aprire il codice. Aggiornato al 2 dicembre 2026: è fatta la prima parte, **P4a**, con i tre backbone a licenza libera. Nella seconda metà c'è una guida al codice, file per file.
 > I dettagli sono nel [diario](diario.md), nelle [schede del codice](14_schede_codice_M2.md), nella [dashboard della M2](dashboard/neo_helper_M2.html) (vista "Modelli e architettura") e nella pull request #38 su GitHub.
 
 ## In una frase
@@ -147,6 +147,295 @@ I test sono 80, tutti superati; 14 sono nuovi in P4a. I più importanti:
 - **P4c, Derm Foundation.** Il modello di Google, pensato per le foto cliniche. Usa TensorFlow e immagini a 448 pixel, e richiede l'accesso con il token Hugging Face di Cesar.
 - **La domanda per PanDerm:** un modello di dermatologia riduce la distanza tra il risultato complessivo e quello sulle sole diagnosi istologiche? Se sì, guarda di più la lesione e meno il centro.
 
+## Guida al codice di P4a, in sette tappe
+Questa parte spiega il codice nello stesso ordine del giro guidato della pull request #38. Per ogni file: a cosa serve, il percorso al suo interno, le poche righe da guardare e perché sono scritte così. I pezzi di codice sono brevi; i numeri di riga sono quelli della versione nella pull request.
+
+### Prima di cominciare: tre cose di Python che tornano sempre
+- **Un modulo è un file, una funzione è un'azione con un nome.** `def build(key)` vuol dire: "ecco un'azione che si chiama build e riceve il nome di un backbone". Quello che segue `return` è ciò che la funzione restituisce.
+- **Le tabelle sono di pandas, i numeri di numpy.** Il registro è una tabella pandas, come un foglio Excel con una riga per immagine. I vettori sono una matrice numpy: 10.015 righe, una per immagine, e tante colonne quanti sono i numeri del vettore.
+- **Le maschere di vero e falso.** Una riga come `frame["split"] == "train"` non sceglie nulla da sola: produce una colonna di 10.015 valori, vero dove l'immagine è di addestramento e falso altrove. Usata tra parentesi quadre, `vectors[train]`, tiene solo le righe "vere". È il modo in cui tutto il codice di P4 separa addestramento, validazione e test.
+
+### Tappa 1 — `ml/neo/backbones.py`: costruire il backbone e preparare l'immagine
+**A cosa serve.** Trasforma un'immagine in un vettore, con un modello che non impara.
+
+**Il percorso dentro il file**, dall'alto in basso:
+1. `Backbone` e `BACKBONES`: una piccola scheda per ciascuno dei tre modelli, con il nome, la famiglia (CNN o ViT), su cosa è stato addestrato e la misura dei tasselli.
+2. `weights_file`: dice dove stanno i pesi su disco, `~/neo-helper-data/weights/<nome>/model.safetensors`.
+3. `build`: costruisce il modello.
+4. `preprocess`: prepara l'immagine.
+5. `describe`: legge i numeri dell'architettura, che finiscono nella dashboard.
+6. `embed_images`: trasforma un elenco di immagini in vettori.
+7. `cached_vectors`: calcola i vettori una volta sola e li salva.
+
+**Le righe da guardare in `build`** (righe 81–104):
+
+```python
+options: dict = {"num_classes": 0}  # no classifier: the model returns a vector
+...
+options["pretrained_cfg_overlay"] = {"file": str(file)}
+model = timm.create_model(backbone.timm_name, pretrained=pretrained, **options)
+for parameter in model.parameters():
+    parameter.requires_grad = False  # frozen: the weights never change
+return model.eval()
+```
+
+- `num_classes: 0` toglie l'ultimo strato del modello, quello che sceglieva tra i mille oggetti di ImageNet. Senza di lui il modello restituisce il vettore che c'era subito prima.
+- `pretrained_cfg_overlay` dice alla libreria timm: "prendi i pesi da **questo** file". È il file che abbiamo scaricato e verificato con l'impronta SHA-256. Senza questa riga timm scaricherebbe i pesi da internet, in una cartella nascosta, e non sapremmo con certezza quale versione ha usato. Se il file manca, poche righe sopra il programma si ferma e dice quale comando lanciare.
+- `requires_grad = False` è il **congelamento**. Durante l'addestramento una rete aggiusta ogni peso un poco alla volta, seguendo il "gradiente". Qui diciamo a ogni peso: per te il gradiente non si calcola, non cambierai mai.
+- `model.eval()` mette il modello in modalità uso. Alcuni strati si comportano diversamente in addestramento, per esempio spengono a caso dei collegamenti; in modalità uso il risultato è sempre lo stesso.
+
+**Le righe da guardare in `preprocess`** (righe 107–117):
+
+```python
+transforms.Resize(INPUT_SIZE, interpolation=transforms.InterpolationMode.BICUBIC),
+transforms.CenterCrop(INPUT_SIZE),
+transforms.ToTensor(),
+transforms.Normalize(mean=config["mean"], std=config["std"]),
+```
+
+Quattro passi, nell'ordine:
+1. il lato corto diventa 224 pixel, mantenendo le proporzioni. Un'immagine di HAM10000, 600 per 450, diventa circa 299 per 224;
+2. si ritaglia il quadrato centrale di 224 per 224. I bordi a destra e a sinistra si perdono, ma la lesione di solito è al centro;
+3. l'immagine diventa una matrice di numeri tra 0 e 1;
+4. i colori vengono normalizzati con la media e la dispersione **del modello**. ResNet-50 e DINOv2 usano i valori di ImageNet; ViT-B/16 un'altra coppia di valori. È come parlare a ogni modello nella lingua in cui ha imparato.
+
+**Le righe da guardare in `cached_vectors`** (righe 185–208):
+
+```python
+vectors_path, uids_path = vectors_paths(key, source)
+if vectors_path.is_file() and uids_path.is_file():
+    if pd.read_csv(uids_path)["uid"].tolist() == frame["uid"].tolist():
+        return np.load(vectors_path)
+...
+np.save(vectors_path, vectors)
+frame[["uid"]].to_csv(uids_path, index=False)
+```
+
+- Per ogni backbone ci sono due file: i vettori (`.npy`) e l'elenco delle immagini (`_uids.csv`), nello stesso ordine.
+- Se entrambi esistono **e** l'elenco salvato è identico, riga per riga, a quello del registro di oggi, i vettori si rileggono dal disco in un secondo.
+- Altrimenti si ricalcolano e si salvano tutti e due i file.
+
+**Perché è fatto così.** Calcolare i vettori di DINOv2 richiede 11 minuti, rileggerli un secondo. Ma un vettore riusato per l'immagine sbagliata sarebbe un errore silenzioso: il programma funzionerebbe e i risultati sarebbero falsi. Il confronto dell'elenco lo impedisce. Se domani il registro cambia, anche di una sola immagine o solo nell'ordine, i vettori si rifanno. Due test lo controllano: `test_vectors_are_saved_and_reused` e `test_one_vector_per_image_in_order`.
+
+### Tappa 2 — `ml/neo/heads.py`: l'unica parte che impara
+**A cosa serve.** Riceve i vettori e impara a riconoscere le sette diagnosi.
+
+**Il percorso dentro il file:**
+1. `DEFAULT_CS`: gli otto valori di C da provare.
+2. `FittedHead`: il risultato, cioè la testa addestrata più la tabella di come è stato scelto C. Ha tre comodità: `c_at_edge` (la scelta è sul bordo della griglia?), `trained_parameters` (quanti pesi ha imparato), `predict_proba` (dà le probabilità).
+3. `make_head`: costruisce una testa vuota per un valore di C.
+4. `fit`: sceglie C e addestra.
+
+**La testa** (righe 58–62):
+
+```python
+return make_pipeline(
+    StandardScaler(),
+    LogisticRegression(C=c, class_weight="balanced", max_iter=MAX_ITERATIONS),
+)
+```
+
+Una **pipeline** è una catena: quello che esce dal primo anello entra nel secondo.
+- `StandardScaler` **standardizza**: per ognuno dei numeri del vettore calcola la media e la dispersione sulle immagini di addestramento, poi sottrae la media e divide per la dispersione. Così tutti i numeri sono sulla stessa scala. Senza questo passo un numero che varia tra 0 e 100 peserebbe più di uno che varia tra 0 e 1, solo per l'unità di misura.
+- `LogisticRegression` è la **regressione logistica multinomiale**. Per ogni diagnosi fa una somma pesata dei numeri del vettore, più una costante; poi trasforma le sette somme in sette probabilità che sommano a uno. Con DINOv2 sono 1.024 pesi per 7 diagnosi, più 7 costanti: 7.175 pesi in tutto.
+- `class_weight="balanced"` dà a ogni immagine un peso inverso alla frequenza della sua classe. Un errore su un dermatofibroma, raro, costa circa sessanta volte un errore su un nevo. Senza, il modello imparerebbe che dire sempre "nevo" è quasi sempre giusto.
+- `C` è la **regolarizzazione**. Durante l'addestramento il modello paga una piccola multa per ogni peso grande. Un C piccolo significa multa alta: pesi piccoli, modello prudente, che non insegue i dettagli delle singole immagini. Un C grande significa pesi liberi, con il rischio di imparare a memoria l'addestramento.
+
+**La scelta di C** (righe 65–87):
+
+```python
+splitter = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=seed)
+fold_rows = list(splitter.split(vectors, diagnosis, groups=lesions))
+for c in cs:
+    for train, held_out in fold_rows:
+        head = make_head(c).fit(vectors[train], diagnosis[train])
+        predicted = head.predict(vectors[held_out])
+        scores.append(balanced_accuracy_score(diagnosis[held_out], predicted))
+...
+best_c = float(table.loc[table["balanced_accuracy"].idxmax(), "C"])
+model = make_head(best_c).fit(vectors, diagnosis)
+```
+
+- Le immagini **di addestramento**, e solo quelle, sono divise in cinque parti, o "fold". Il nome dice come: *stratified*, ogni parte ha le stesse proporzioni di diagnosi; *group*, le immagini della stessa lesione stanno sempre nella stessa parte.
+- Per ogni valore di C: si addestra su quattro parti, si misura l'accuratezza bilanciata sulla quinta, e si ripete cinque volte cambiando la parte tenuta da parte. Otto valori per cinque parti fanno 40 piccoli addestramenti per backbone.
+- Vince il C con la media più alta. Poi la testa viene addestrata un'ultima volta su **tutto** l'addestramento con quel C.
+
+**Perché è fatto così.**
+- *Per lesione:* se due foto della stessa lesione finissero una in addestramento e una nella parte di misura, il modello la riconoscerebbe invece di diagnosticarla, e C sembrerebbe migliore di quanto è.
+- *Solo nell'addestramento:* se scegliessimo C guardando la validazione, la validazione smetterebbe di essere una misura onesta, perché l'avremmo usata per decidere. È la stessa ragione per cui il test resta chiuso fino alla fine.
+- *La standardizzazione dentro la pipeline:* in ogni giro la media e la dispersione si calcolano sulle quattro parti di addestramento, non anche sulla quinta. È un dettaglio, ma evita che la parte di misura "suggerisca" qualcosa alla testa.
+- *Il bordo della griglia:* `c_at_edge` è vero se il C scelto è il più piccolo o il più grande tra quelli provati. Vuol dire che il migliore potrebbe stare fuori. È l'errore della prima prova, che ora il programma segnala da solo.
+
+### Tappa 3 — `ml/neo/metrics.py`: le misure, in codice semplice
+**A cosa serve.** Dice quanto è brava una testa e quanto siamo sicuri di quel numero.
+
+**Il percorso dentro il file:**
+1. `malignancy_score`: il punteggio di malignità.
+2. `specificity_at_sensitivity` e `partial_auc`: le due misure "cliniche".
+3. `point_metrics`: tutte le misure su un insieme di immagini.
+4. `bootstrap`: gli intervalli di confidenza.
+5. `evaluate`: mette insieme le ultime due.
+
+**Il punteggio di malignità** (righe 34–37):
+
+```python
+columns = [i for i, name in enumerate(classes) if name in MALIGNANT]
+return probabilities[:, columns].sum(axis=1)
+```
+
+Cerca le colonne delle tre classi maligne (akiec, bcc, mel) e somma le loro probabilità, immagine per immagine. Se il modello dice "40% melanoma, 15% basocellulare, 5% cheratosi attinica", il punteggio è 0,60. È la conseguenza diretta della decisione del 17 novembre di contare akiec tra le maligne.
+
+**La specificità a sensibilità fissata** (righe 40–44):
+
+```python
+fpr, tpr, _ = roc_curve(malignant, score)
+return float(1 - fpr[tpr >= target].min())
+```
+
+- `roc_curve` prova tutte le soglie possibili sul punteggio. Per ognuna dice quale quota di tumori viene trovata (`tpr`, la sensibilità) e quale quota di benigni viene allarmata per niente (`fpr`, i falsi positivi).
+- La seconda riga tiene solo le soglie che trovano almeno il 95% dei tumori, prende quella con meno falsi allarmi e restituisce `1 - fpr`, cioè la specificità.
+
+In parole: "se non vogliamo perdere più di 5 tumori su 100, al meglio quanti benigni risparmiamo?".
+
+**Il bootstrap** (righe 88–112), la parte da guardare con più attenzione:
+
+```python
+unique, inverse = np.unique(lesions, return_inverse=True)
+rows_of = [np.flatnonzero(inverse == i) for i in range(len(unique))]
+for _ in range(rounds):
+    drawn = rng.integers(0, len(unique), len(unique))
+    rows = np.concatenate([rows_of[i] for i in drawn])
+    for name, value in metric(rows).items():
+        values.setdefault(name, []).append(value)
+...
+(float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5)))
+```
+
+Riga per riga:
+1. `np.unique` trova le lesioni diverse. Nella validazione sono 1.120, per 1.509 immagini.
+2. `rows_of` è un elenco: per ogni lesione, le righe delle sue immagini. Una lesione con tre foto ha tre righe.
+3. Il ciclo si ripete mille volte (`rounds`).
+4. `drawn` estrae 1.120 lesioni **a caso, con reinserimento**: alcune escono due o tre volte, altre nessuna. È come pescare da un'urna rimettendo dentro ogni pallina.
+5. `rows` raccoglie **tutte** le immagini delle lesioni estratte. Se una lesione esce due volte, tutte le sue foto entrano due volte.
+6. Si ricalcolano tutte le misure su questo campione e si conservano.
+7. Alla fine, per ogni misura, l'intervallo va dal valore al 2,5% a quello al 97,5% dei mille risultati. In mezzo c'è il 95%.
+
+**Perché lesioni intere e non immagini.** Le foto della stessa lesione si somigliano e di solito ricevono la stessa risposta. Se rimescolassimo le immagini una per una, il programma crederebbe di avere 1.509 prove indipendenti, mentre ne ha circa 1.120. Gli intervalli verrebbero più stretti del vero: una sicurezza finta.
+
+**Un limite da sapere.** Questo intervallo misura solo l'incertezza dovuta a **quali** immagini ci sono in validazione. Non misura quanto cambierebbe la testa addestrandola su altre immagini. Per la tesi va detto così.
+
+### Tappa 4 — `ml/neo/baseline.py`: mettere insieme i pezzi
+**A cosa serve.** È il comando `neo-baseline ham10000`. Per ogni backbone legge i vettori, addestra la testa, la misura sulla validazione e registra tutto.
+
+**Il percorso dentro il file:**
+1. `tracking_uri`: dove sta il database di MLflow.
+2. `load_parts`: il registro con la colonna della divisione (`train`, `val`, `test`) e quella del bordo nero.
+3. `subgroups`: le maschere dei sottogruppi.
+4. `run_one`: una linea di base, dall'inizio alla fine.
+5. `summary_rows`: trasforma i risultati in righe di tabella.
+6. `log_to_mlflow`: scrive la prova nel quaderno degli esperimenti.
+7. `main`: il comando vero e proprio, che chiama `run_one` per ogni backbone e stampa i risultati.
+
+**Il cuore, `run_one`** (righe 70–88):
+
+```python
+vectors = backbones.cached_vectors(key, frame.drop(columns=["split"]), source)
+train = (frame["split"] == "train").to_numpy()
+valid = (frame["split"] == "val").to_numpy()
+if not train.any() or not valid.any():
+    raise ValueError("The split has no training or no validation images: ...")
+head = heads.fit(vectors[train], frame.loc[train, "diagnosis"].to_numpy(), ...)
+seen = frame.loc[valid].reset_index(drop=True)
+probabilities = head.predict_proba(vectors[valid])
+```
+
+1. Si prendono i vettori di **tutte** le 10.015 immagini, test compreso. Stanno nello stesso file e nello stesso ordine del registro. Prenderli non vuol dire usarli.
+2. Due maschere: `train` vera per le 7.005 immagini di addestramento, `valid` vera per le 1.509 di validazione. **Non esiste una maschera per il test**: nessuna riga di questo file la costruisce.
+3. Se una delle due maschere è tutta falsa, il programma si ferma con un messaggio chiaro. È il controllo nato dall'errore di `validation` contro `val`.
+4. La testa impara solo da `vectors[train]`.
+5. Le probabilità si calcolano solo per `vectors[valid]`.
+
+Le 1.501 immagini di test passano quindi dalla memoria del computer senza toccare né l'addestramento né la misura. Il loro unico ruolo, qui, è occupare il loro posto nell'elenco, così che l'ordine dei vettori resti quello del registro.
+
+**I sottogruppi** (righe 58–67). Ogni sottogruppo è una maschera sulla validazione: un centro, bordo nero sì o no, sola istologia. Per ognuno `run_one` richiama le misure con i loro intervalli. La testa è sempre la stessa, addestrata una volta: cambia solo il gruppo di immagini su cui la si guarda.
+
+**Dove finisce tutto.**
+- In MLflow: i parametri (backbone, C, numero di pesi), le misure principali, e quattro file allegati. Sono le previsioni su ogni immagine di validazione, la tabella della scelta di C, tutte le misure in tabella e i risultati completi.
+- In `ml/results/baselines_ham10000_validation.csv`: una riga per backbone, sottogruppo e misura. Se si rilancia un solo backbone, le righe degli altri restano.
+
+### Tappa 5 — `ml/tests/test_baseline.py`: i test che proteggono le regole
+**A cosa serve.** Controlla in automatico, ogni volta, che le regole delle tappe 2–4 siano rispettate. Usa solo dati inventati: nessuna immagine vera, nessun download, pochi secondi.
+
+**I dati inventati.** Due funzioni li preparano:
+- `separable_vectors` crea vettori in cui ogni diagnosi ha il suo "centro" nello spazio, con un po' di rumore intorno. Una testa lineare deve riuscire a separarli; se non ci riesce, qualcosa è rotto;
+- `fake_frame` crea un piccolo registro con le colonne che servono: diagnosi, lesione, due centri finti ("north" e "south"), istologia, bordo nero, e la divisione con i nomi **veri** `train`, `val` e `test`.
+
+**Il test più importante, `test_baseline_never_uses_the_test_part`** (righe 139–146):
+
+```python
+frame, vectors = fake_frame()
+vectors[(frame["split"] == "test").to_numpy()] = np.nan  # any use of a test row would fail
+monkeypatch.setattr(baseline.backbones, "cached_vectors", lambda *a, **k: vectors)
+outcome = baseline.run_one("resnet50_in1k", frame, "fake", rounds=20)
+validation = frame[frame["split"] == "val"]
+assert outcome["results"]["all"]["images"] == len(validation)
+assert outcome["predictions"]["uid"].tolist() == validation["uid"].tolist()
+```
+
+1. Si costruiscono i dati finti.
+2. **L'avvelenamento:** i vettori delle righe di test diventano `NaN`, "non un numero". Qualunque calcolo che li tocca, una media, una standardizzazione, una regressione, si rompe o dà errore.
+3. `monkeypatch` sostituisce, solo per questo test, la funzione che leggerebbe i vettori dal disco con una che restituisce quelli avvelenati.
+4. Si lancia la linea di base vera, `run_one`, la stessa del comando.
+5. Le due verifiche finali: le immagini misurate sono esattamente quelle di validazione, e le previsioni sono nello stesso ordine.
+
+Se un giorno qualcuno, anche per sbaglio, facesse entrare il test nell'addestramento o nella misura, questo test fallirebbe subito.
+
+**Gli altri test del file, in breve:**
+- `test_baseline_uses_the_part_names_of_the_split`: i dati finti usano gli stessi nomi della divisione vera. È il test che è mancato la prima volta.
+- `test_cross_validation_never_splits_a_lesion`: "spia" i fold durante la scelta di C e controlla che nessuna lesione sia da due parti.
+- `test_head_learns_separable_classes`: la testa impara classi ben separate, con più del 95% di risposte giuste, e ha il numero di pesi atteso (16 × 7 + 7).
+- `test_bootstrap_draws_whole_lesions_and_is_reproducible`: in ogni giro, una lesione entra sempre con tutte le sue foto; e con lo stesso seme il risultato è identico.
+- `test_specificity_at_sensitivity_on_a_known_example` e `test_partial_auc_limits`: le misure confrontate con valori calcolati a mano. Un modello perfetto deve avere AUC parziale 0,2, uno casuale circa 0,02.
+- `test_baseline_reports_the_subgroups` e `test_run_is_recorded_in_mlflow`: ci sono tutti i sottogruppi, i centri sommano al totale, e la prova finisce davvero nel database.
+
+**Come lanciarli**, da qualsiasi cartella:
+
+```bash
+UV_PROJECT_ENVIRONMENT="$HOME/.venvs/neo-helper-ml" uv run --project ml pytest ml/tests/test_baseline.py
+```
+
+### Tappa 6 — La dashboard: la card "I risultati di P4a"
+**Come aprirla.** Doppio clic su `docs/dashboard/neo_helper_M2.html`. Si apre nel browser e funziona senza connessione. In alto c'è la scheda **"Modelli e architettura"**; la card dei risultati è la terza, dopo l'architettura di Neo Helper e il percorso del pacchetto P4.
+
+**Cosa si vede.**
+- Una fila di bottoni per scegliere **una misura alla volta**: AUC maligno/benigno, specificità a sensibilità 95% o 90%, accuratezza bilanciata, AUC del melanoma. Sotto i bottoni, una frase dice cosa significa la misura scelta.
+- Una tabella con una riga per sottogruppo: tutte le immagini, ogni centro, con e senza bordo nero, sola istologia. Accanto al nome, il numero di immagini e, tra parentesi, quante sono maligne.
+- Una colonna per backbone: ResNet-50, ViT-B/16, DINOv2. In ogni casella il valore, l'intervallo tra parentesi quadre e una **barra**. La parte colorata della barra è l'intervallo su una scala da 0 a 1; la lineetta scura è il valore.
+
+**Come leggerla.**
+- Se le parti colorate di due backbone si sovrappongono molto, la differenza tra loro non è dimostrata. È il caso di ViT-B/16 e DINOv2.
+- Una barra lunga vuol dire poche immagini o poche lesioni maligne in quel gruppo: il numero è incerto.
+- Le righe sbiadite con ⚠️ hanno meno di 10 lesioni maligne: per le misure di malignità non vanno lette. Oggi è il caso di vidir_molemax, con 3.
+
+**Da dove vengono i numeri.** Non sono scritti a mano: lo script `tools/build_dashboard_m2.py` li legge dalla tabella `ml/results/baselines_ham10000_validation.csv` scritta da `neo-baseline`. Se si rilancia la linea di base e poi lo script, la card si aggiorna da sola.
+
+### Tappa 7 — Il diario: l'ultima voce e i due errori
+**Dove.** `docs/diario.md`, in fondo, la voce del 30 novembre "P4a: prime linee di base con backbone congelati". È in italiano e riassume la sessione: cosa è stato fatto, i risultati, le decisioni, i prossimi passi.
+
+**Perché i due errori sono scritti lì.** In una tesi gli errori trovati e corretti fanno parte del metodo: mostrano dove il procedimento può sbagliare e quale controllo lo impedisce adesso.
+
+**Errore 1 — "validation" contro "val".**
+- *Cosa è successo:* il file della divisione chiama la validazione `val`. Il primo codice cercava `validation`, la maschera `valid` era tutta falsa e la testa veniva misurata su zero immagini. Il programma si è fermato con un errore della libreria, prima di scrivere risultati: nessun numero sbagliato è uscito.
+- *Perché il test non l'aveva visto:* i dati finti del test usavano anche loro `validation`. Il codice e il test sbagliavano nello stesso modo, quindi andavano d'accordo.
+- *Cosa c'è ora:* nel codice, il controllo "se una parte è vuota, fermati e dillo" (tappa 4); nei test, `test_baseline_uses_the_part_names_of_the_split`, che confronta i nomi dei dati finti con quelli definiti dal modulo della divisione.
+- *La lezione:* un test controlla davvero solo se i suoi dati finti "parlano" come quelli veri.
+
+**Errore 2 — C sul bordo della griglia.**
+- *Cosa è successo:* per DINOv2 e ResNet-50 la validazione incrociata aveva scelto C = 0,001, il valore più piccolo tra quelli provati. Quando la scelta cade sul bordo, il valore migliore potrebbe stare oltre, e non è mai stato provato.
+- *Cosa c'è ora:* la griglia va da 0,0001 a 1, con otto valori, e `c_at_edge` fa stampare un avviso se la scelta cade di nuovo sul bordo (tappa 2).
+- *L'effetto:* DINOv2 è passato a C = 0,003, con la specificità a sensibilità 95% salita da 0,60 a 0,64; ResNet-50 ha confermato 0,001, che ora sta dentro la griglia. Le prove vecchie restano in MLflow come storia.
+- *La lezione:* quando si sceglie un'impostazione tra pochi valori, bisogna controllare che il vincitore non stia all'estremo.
+
 ## Parole nuove
 - **Backbone:** il modello già addestrato che trasforma un'immagine in un vettore.
 - **Congelato:** i suoi pesi non cambiano durante il nostro addestramento.
@@ -159,3 +448,7 @@ I test sono 80, tutti superati; 14 sono nuovi in P4a. I più importanti:
 - **Specificità a sensibilità fissata:** quanti benigni si risparmiano, a parità di tumori trovati.
 - **Bootstrap:** rifare la misura su campioni rimescolati, per sapere quanto è incerta.
 - **MLflow:** il quaderno degli esperimenti.
+- **Maschera:** una colonna di vero e falso che dice quali righe tenere.
+- **Pipeline:** una catena di passaggi, dove l'uscita di uno è l'entrata del successivo.
+- **Fold:** una delle parti in cui si divide l'addestramento per la validazione incrociata.
+- **NaN:** "non un numero"; qualunque calcolo che lo tocca si rompe. Nei test serve ad avvelenare le righe proibite.

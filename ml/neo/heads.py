@@ -19,6 +19,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import balanced_accuracy_score
 from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -70,9 +71,6 @@ def fit(
     seed: int = DEFAULT_SEED,
 ) -> FittedHead:
     """Choose ``C`` by cross-validation by lesion (balanced accuracy), then train on everything."""
-    # Imported here so that the metrics module does not depend on this one.
-    from sklearn.metrics import balanced_accuracy_score
-
     splitter = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=seed)
     fold_rows = list(splitter.split(vectors, diagnosis, groups=lesions))
     rows = []
