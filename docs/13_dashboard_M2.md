@@ -10,7 +10,7 @@ Collega in un solo posto i **dati** scaricati, il **codice** che li trasforma e 
 | Vista | Cosa mostra |
 |-------|-------------|
 | Dove siamo | Numeri chiave, stato dei pacchetti P1–P6, cosa è successo dal download dei dati |
-| Modelli e architettura | Neo Helper nel suo insieme (cosa si costruisce una volta, cosa succede a ogni foto, dove siamo); il pacchetto P4 con cosa è congelato e cosa si addestra; **i risultati di P4a sulla validazione** (una metrica alla volta, per sottogruppo, con intervalli al 95%); dentro ogni modello (CNN e ViT); confronto dei sei modelli |
+| Modelli e architettura | Neo Helper nel suo insieme (cosa si costruisce una volta, cosa succede a ogni foto, dove siamo); il pacchetto P4 con cosa è congelato e cosa si addestra; **i risultati di P4a e P4b sulla validazione** (quattro backbone, PanDerm compreso) (una metrica alla volta, per sottogruppo, con intervalli al 95%); dentro ogni modello (CNN e ViT); confronto dei sei modelli |
 | Flusso | Gli otto passi della pipeline, fino ai vettori e alla testa lineare: cosa entra, comando e moduli, cosa esce, test che lo controllano |
 | Codice | Mappa dei moduli (chi usa chi); per ogni modulo cosa fa, funzioni, chi lo usa, test |
 | Test | Ogni test con il suo esito e, a parole, cosa controlla |
