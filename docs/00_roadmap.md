@@ -66,6 +66,7 @@ Deliverable: script di download riproducibili, registro dati con **licenza e fon
 - [ ] Baseline (M2.4):
   - **vettori congelati + testa lineare** per PanDerm, DINOv2, Derm Foundation e ImageNet, sugli stessi split;
   - metriche: accuratezza bilanciata, AUC per classe, specificità a sensibilità 90/95% per il punteggio di malignità, pAUC > 80% di sensibilità, intervalli bootstrap
+  - **P4a fatto il 2026-11-30** per i backbone liberi (ResNet-50, ViT-B/16, DINOv2), sulla sola validazione: AUC maligno/benigno 0,88–0,91, accuratezza bilanciata 0,62–0,69 ([diario](diario.md)); restano PanDerm (P4b) e Derm Foundation (P4c)
 
 ### Fase 3 — Modello finale e valutazione (settimane 7–13) · M3
 Deliverable: modello calibrato con "non so", spiegazioni verificate, report di valutazione esterna e per sottogruppi (RQ1, RQ2, RQ3, RQ6).

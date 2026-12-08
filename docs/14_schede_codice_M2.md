@@ -1,7 +1,7 @@
 # 14 — Schede del codice della Milestone 2
 
-> Una scheda per ogni file di codice scritto finora (pacchetti P1–P3), in italiano e in parole semplici, pensata per essere **ascoltata** con NotebookLM.
-> Aggiornata al 28 novembre 2026. Il codice vero è in inglese, in `ml/neo/`; la mappa visiva di come i file si collegano è nella vista "Codice" della [dashboard della M2](dashboard/neo_helper_M2.html).
+> Una scheda per ogni file di codice scritto finora (pacchetti P1–P3 e prima parte di P4), in italiano e in parole semplici, pensata per essere **ascoltata** con NotebookLM.
+> Aggiornata al 30 novembre 2026, con le prime linee di base di P4 (P4a): vettori, testa lineare, metriche. Il codice vero è in inglese, in `ml/neo/`; la mappa visiva di come i file si collegano è nella vista "Codice" della [dashboard della M2](dashboard/neo_helper_M2.html).
 
 ## Come leggere queste schede
 Ogni scheda risponde alle stesse domande:
@@ -25,9 +25,9 @@ Il codice è organizzato a strati, come una casa.
 - **Le fondamenta** non dipendono da nessun altro file: dicono dove stanno i dati (`paths`), su quale processore si calcola (`device`), quali file scaricare (`sources`), come si divide il dataset (`split`), come si misura il bordo nero (`artifacts`), come si disegnano i grafici (`plots`).
 - **Il piano di mezzo** usa le fondamenta: scaricare e verificare (`download`), il registro dati (`registry`), i duplicati (`duplicates`), i punteggi di MONET (`concepts`), il controllo dell'ambiente (`check`).
 - **Il piano alto** mette insieme i pezzi per un dataset preciso: `ham10000`.
-- **Il tetto** è il comando `neo-data` (`cli`): è la porta d'ingresso. Quando si scrive `neo-data split ham10000`, è lui che chiama il modulo della divisione.
+- **Il tetto** sono i comandi: `neo-data` (`cli`) per i dati e `neo-baseline` (`baseline`) per le linee di base. Sono la porta d'ingresso. Quando si scrive `neo-data split ham10000`, è `cli` che chiama il modulo della divisione.
 
-Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro → cercare i duplicati → dividere per lesione → controllare gli artefatti → guardare i dati nel notebook**.
+Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro → cercare i duplicati → dividere per lesione → controllare gli artefatti → guardare i dati nel notebook → calcolare i vettori → addestrare la testa e misurarla**.
 
 ---
 
@@ -49,7 +49,7 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 ### `neo/data/sources.py` — il catalogo
 - **A cosa serve:** è l'elenco di tutto ciò che si può scaricare. Per ogni dataset o modello: titolo, licenza, DOI, versione e, per ogni file, indirizzo, dimensione e **impronta digitale** (il checksum).
 - **Perché le impronte sono scritte qui:** sono state lette dagli archivi una volta e fissate. Un file scaricato è accettato solo se la sua impronta coincide: così tutti lavorano esattamente sugli stessi file.
-- **Contenuto oggi:** HAM10000 (dal Dataverse di Harvard), annotazioni di Chanda (da Figshare), pesi di MONET (da Hugging Face, versione fissata). I file sono divisi in gruppi: "core" è quello essenziale, gli altri (maschere, test ISIC 2018, studio con i lettori) si scaricano su richiesta.
+- **Contenuto oggi:** HAM10000 (dal Dataverse di Harvard), annotazioni di Chanda (da Figshare), pesi di MONET e dei tre backbone liberi di P4 (da Hugging Face, versione fissata). I file sono divisi in gruppi: "core" è quello essenziale, gli altri (maschere, test ISIC 2018, studio con i lettori) si scaricano su richiesta.
 - **Test:** `test_data.py` controlla che ogni voce sia completa e che senza opzioni si scarichi solo il gruppo essenziale.
 
 ### `neo/data/split.py` — la divisione per lesione
@@ -114,6 +114,37 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **Il limite trovato:** sulle dermoscopie MONET funziona per i peli, non per penna, righello, adesivo, bordo nero e bolle, perché confonde il colore della lesione con l'artefatto.
 - **Test:** sei test in `test_concepts.py`, su vettori costruiti a mano, senza caricare il modello vero.
 
+### `neo/backbones.py` — i backbone congelati (P4)
+- **A cosa serve:** carica i modelli già addestrati che trasformano un'immagine in un vettore di numeri: ResNet-50, ViT-B/16 e DINOv2 ViT-L/14. Sono **congelati**: i loro pesi non cambiano mai. Dalle nostre immagini imparerà solo la "testa", un piccolo strato finale.
+- **Da dove vengono i pesi:** sempre dai file scaricati e verificati con `neo-data download`, mai da una cartella automatica. Così si sa esattamente quale file è stato usato.
+- **La stessa immagine per tutti:** il lato corto portato a 224 pixel e un ritaglio centrale di 224 per 224. Cambia solo la normalizzazione dei colori, perché ogni modello si aspetta i colori con cui è stato addestrato.
+- **Due famiglie di modelli:**
+  - **ResNet-50** è una rete convoluzionale: guarda l'immagine con piccoli filtri, in quattro stadi (3, 4, 6 e 3 blocchi), rimpicciolendola da 56 a 7 pixel per lato; alla fine fa una media e ottiene 2.048 numeri.
+  - **ViT-B/16 e DINOv2** sono vision transformer: tagliano l'immagine in tasselli (196 di 16 pixel, o 256 di 14 pixel), li fanno "parlare" tra loro in 12 o 24 blocchi di attenzione, e riassumono tutto in un vettore di 768 o 1.024 numeri.
+- **Funzioni:** `build` costruisce il modello senza classificatore e lo blocca; `preprocess` prepara l'immagine; `describe` restituisce i numeri dell'architettura (dimensione del vettore, blocchi, tasselli, parametri), che finiscono anche nella dashboard; `embed_images` trasforma un elenco di immagini in vettori, a gruppi di 32; `cached_vectors` calcola i vettori di tutto il registro una volta sola e li salva in `embeddings/`, accanto all'elenco delle immagini. La volta dopo li rilegge, ma solo se l'elenco è identico.
+- **Quanto ci vuole:** sulla GPU del Mac, per 10.015 immagini, 75 secondi con ResNet-50, due minuti e mezzo con ViT-B/16, 11 minuti con DINOv2.
+- **Un dato che fa capire il metodo:** DINOv2 ha circa 303 milioni di pesi congelati, mentre la testa ne ha 7.175. Si addestra circa un peso ogni 42.000.
+- **Test:** quindici test in `test_backbones.py`: dimensione dei vettori e numero di parametri, tasselli e blocchi, i quattro stadi della ResNet, il congelamento, il ritaglio a 224, il messaggio se mancano i pesi, che i pesi veri sostituiscano davvero quelli casuali, che i vettori escano nello stesso ordine delle immagini, e che quelli salvati si riusino solo per le stesse immagini.
+
+### `neo/metrics.py` — le metriche (P4)
+- **A cosa serve:** misura quanto è bravo un modello, con due domande. Prima: quale delle 7 diagnosi? Seconda: maligna o benigna?
+- **Le misure, a parole:**
+  - **accuratezza bilanciata:** per ogni diagnosi si guarda la percentuale di risposte giuste, poi si fa la media. Così i nevi, che sono due immagini su tre, non coprono le classi rare. Tirando a caso si otterrebbe un settimo, circa 0,14;
+  - **AUC:** la probabilità che, prendendo a caso una lesione maligna e una benigna, il modello dia il punteggio più alto alla maligna. 0,5 è una moneta, 1 è perfetto;
+  - **punteggio di malignità:** la somma delle probabilità delle tre classi maligne, cioè cheratosi attinica, carcinoma basocellulare e melanoma;
+  - **specificità a sensibilità fissata:** se vogliamo trovare 95 tumori su 100, quanti benigni su 100 risparmiamo da un controllo inutile. È il numero più vicino all'uso clinico;
+  - **AUC parziale:** l'area della curva solo nella zona in cui si trovano almeno 80 tumori su 100, come nella sfida ISIC 2024. Il massimo è 0,2.
+- **Gli intervalli di confidenza:** ogni numero ha un intervallo al 95%, calcolato con il bootstrap: si rifà la misura mille volte su un campione rimescolato. Il rimescolamento estrae **lesioni intere**, perché due foto della stessa lesione non sono due prove indipendenti.
+- **Funzioni:** `malignancy_score`, `specificity_at_sensitivity`, `partial_auc`, `point_metrics` (tutte le misure in una volta), `bootstrap` ed `evaluate` (le misure con i loro intervalli).
+- **Test:** sei test in `test_baseline.py`, su esempi calcolati a mano: per esempio un modello perfetto deve avere 1 dappertutto, e uno casuale un'AUC parziale di 0,02.
+
+### `neo/heads.py` — la testa lineare (P4)
+- **A cosa serve:** è la parte che impara. Riceve i vettori del backbone e impara a riconoscere le 7 diagnosi.
+- **Com'è fatta:** due passaggi. Prima ogni numero del vettore viene **standardizzato**, cioè portato a media zero e dispersione uno, usando solo le immagini di addestramento. Poi una **regressione logistica**, il classificatore più semplice: un peso per ogni numero del vettore e per ogni classe. Le classi sono **bilanciate**: le rare, come i dermatofibromi, contano quanto i nevi.
+- **La scelta di C:** C dice quanto lasciare liberi i pesi. Un C piccolo li tiene vicini a zero e il modello è più prudente. Si provano otto valori, da 0,0001 a 1, con una validazione incrociata a 5 parti **per lesione**, dentro il solo addestramento. La validazione resta intatta fino alla misura finale.
+- **Una lezione imparata:** nella prima prova il valore scelto era il più piccolo della griglia, cioè sul bordo. Vuol dire che il migliore poteva stare fuori. Ora la griglia è più larga e il programma avvisa se la scelta cade di nuovo sul bordo.
+- **Test:** due test: la testa impara classi ben separate, e nessuna lesione finisce in due parti della validazione incrociata.
+
 ### `neo/check.py` — il controllo dell'ambiente
 - **A cosa serve:** è il comando `neo-check`. Stampa le versioni dei programmi, i motori disponibili e la cartella dei dati, poi fa una prova: costruisce un piccolo modello e trasforma 10 immagini finte in vettori.
 - **Perché serve:** in un minuto dice se l'ambiente funziona, su un computer nuovo o dopo un aggiornamento.
@@ -136,7 +167,17 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
   - `split`: crea la divisione, o la ricontrolla se esiste già;
   - `artifacts`: bordo nero e punteggi di MONET.
 - **Una regola di sicurezza:** senza `--yes`, il download fa solo la prova: elenca file, dimensioni vere e spazio libero, e si ferma.
+  - `embed`: i vettori di tutte le immagini con i backbone congelati.
 - **Test:** `test_data.py` controlla che la prova di download non scarichi nulla e che i pesi dei modelli vadano nella cartella giusta.
+
+### `neo/baseline.py` — il comando `neo-baseline` (P4)
+- **A cosa serve:** costruisce e misura le linee di base. Per ogni backbone legge i vettori salvati, addestra la testa sulla parte di addestramento e la misura sulla validazione.
+- **Il test non si tocca:** il comando legge solo le parti `train` e `val` della divisione. Il test resta chiuso per la misura finale, una volta sola.
+- **I sottogruppi:** oltre al risultato complessivo, misura ogni centro, le immagini con e senza bordo nero, e le sole diagnosi confermate da istologia.
+- **Dove finiscono i risultati:** ogni prova è registrata in **MLflow**, un registro degli esperimenti che sta in `~/neo-helper-data/mlruns`. Contiene i parametri, le misure, le previsioni su ogni immagine di validazione e la scelta di C. In più il comando scrive una tabella riassuntiva in `ml/results/`, da cui la dashboard prende i numeri.
+- **Un errore istruttivo:** nella prima prova il programma cercava una parte chiamata `validation`, ma nel file della divisione si chiama `val`. Non trovava nessuna immagine e si è fermato. Ora c'è un controllo esplicito, e un test verifica che i dati finti dei test usino gli stessi nomi della divisione vera.
+- **Test:** quattro test, tra cui uno che "avvelena" le righe di test con valori non numerici: se il comando le usasse, il calcolo fallirebbe.
+- **Come provarlo:** `neo-baseline ham10000`, circa dieci minuti per i tre backbone.
 
 ## Il notebook
 
@@ -164,7 +205,7 @@ Deciso da Cesar il 28 novembre 2026: tre strumenti insieme.
 ## Numeri a oggi
 | Voce | Valore |
 |------|--------|
-| File di codice | 13 |
-| Righe di codice | circa 1.300 |
-| Test | 52, tutti superati |
-| Comandi | `neo-check`, `neo-data` con 6 sottocomandi |
+| File di codice | 17 |
+| Righe di codice | circa 1.950 |
+| Test | 80, tutti superati |
+| Comandi | `neo-check`, `neo-data` con 7 sottocomandi, `neo-baseline` |

@@ -31,7 +31,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 import pandas as pd
-from neo import paths
+from neo import backbones, paths
 from neo.data import artifacts, registry, split
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -287,6 +287,33 @@ def collect_data() -> dict:
     return facts
 
 
+def collect_models() -> list[dict]:
+    """Architecture facts of every backbone, built with random weights (fast, no download)."""
+    models = []
+    for key in backbones.BACKBONES:
+        facts = backbones.describe(key, backbones.build(key, pretrained=False))
+        source = backbones.SOURCES[key]
+        file = backbones.weights_file(key)
+        facts.update(
+            {
+                "license": source.license,
+                "version": source.version,
+                "page": source.landing_page,
+                "weights_bytes": file.stat().st_size if file.is_file() else 0,
+            }
+        )
+        models.append(facts)
+    return models
+
+
+def collect_results() -> list[dict]:
+    """Baseline results on validation, from the summary table written by neo-baseline."""
+    table = ROOT / "ml" / "results" / "baselines_ham10000_validation.csv"
+    if not table.is_file():
+        return []
+    return pd.read_csv(table).to_dict(orient="records")
+
+
 def collect_git() -> dict:
     remote = subprocess.run(
         ["git", "remote", "get-url", "origin"], check=False, cwd=ROOT, capture_output=True, text=True
@@ -322,6 +349,8 @@ def main() -> int:
         "tests": collect_tests(set(code["known"])),
         "data": collect_data(),
         "git": collect_git(),
+        "models": collect_models(),
+        "results": collect_results(),
         "figures": sorted(p.name for p in (ROOT / "docs" / "figures").glob("eda_*.png")),
     }
     payload = json.dumps(facts, ensure_ascii=False, separators=(",", ":"), default=str).replace("</", "<\\/")

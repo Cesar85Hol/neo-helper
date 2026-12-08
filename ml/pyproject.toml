@@ -10,6 +10,7 @@ requires-python = ">=3.11,<3.13"
 license = { text = "MIT" }
 dependencies = [
     "matplotlib>=3.9",
+    "mlflow>=3.1",
     "numpy>=2.0",
     "pandas>=2.2",
     "pillow>=10.0",
@@ -32,6 +33,7 @@ dev = [
 
 # Command-line entry points: `uv run neo-check`.
 [project.scripts]
+neo-baseline = "neo.baseline:main"
 neo-check = "neo.check:main"
 neo-data = "neo.data.cli:main"
 
