@@ -13,10 +13,13 @@ from neo.data.sources import SOURCES
 
 # Size of the vector each backbone produces, and its parameters without the
 # classifier (from the model cards: 25.6M, 86.6M and 304.4M with the classifier).
+# PanDerm: 303,326,208 in the checkpoint encoder plus 24 x 1024 zero key biases
+# that timm keeps and PanDerm does not.
 EXPECTED = {
     "resnet50_in1k": {"vector_size": 2048, "parameters": (23.4e6, 23.6e6)},
     "vit_base_in21k": {"vector_size": 768, "parameters": (85.7e6, 85.9e6)},
     "dinov2_vitl14": {"vector_size": 1024, "parameters": (303e6, 305e6)},
+    "panderm_large": {"vector_size": 1024, "parameters": (303.35e6, 303.36e6)},
 }
 
 
@@ -29,8 +32,10 @@ def random_models():
 def test_every_backbone_has_verified_weights_in_the_catalogue():
     for key in backbones.BACKBONES:
         source = SOURCES[key]
+        weights_name = backbones.get_backbone(key).weights_name
         assert source.folder == "weights"
-        assert any(f.name == "model.safetensors" for f in source.files)
+        weights = next(f for f in source.files if f.name == weights_name)
+        assert weights.checksum.startswith("sha256:")
 
 
 def test_unknown_backbone_is_rejected():
