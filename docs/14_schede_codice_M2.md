@@ -115,16 +115,29 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **Test:** sei test in `test_concepts.py`, su vettori costruiti a mano, senza caricare il modello vero.
 
 ### `neo/backbones.py` — i backbone congelati (P4)
-- **A cosa serve:** carica i modelli già addestrati che trasformano un'immagine in un vettore di numeri: ResNet-50, ViT-B/16 e DINOv2 ViT-L/14. Sono **congelati**: i loro pesi non cambiano mai. Dalle nostre immagini imparerà solo la "testa", un piccolo strato finale.
+- **A cosa serve:** carica i modelli già addestrati che trasformano un'immagine in un vettore di numeri: ResNet-50, ViT-B/16, DINOv2 ViT-L/14 e, da P4b, PanDerm ViT-L/16. Sono **congelati**: i loro pesi non cambiano mai. Dalle nostre immagini imparerà solo la "testa", un piccolo strato finale.
 - **Da dove vengono i pesi:** sempre dai file scaricati e verificati con `neo-data download`, mai da una cartella automatica. Così si sa esattamente quale file è stato usato.
 - **La stessa immagine per tutti:** il lato corto portato a 224 pixel e un ritaglio centrale di 224 per 224. Cambia solo la normalizzazione dei colori, perché ogni modello si aspetta i colori con cui è stato addestrato.
 - **Due famiglie di modelli:**
   - **ResNet-50** è una rete convoluzionale: guarda l'immagine con piccoli filtri, in quattro stadi (3, 4, 6 e 3 blocchi), rimpicciolendola da 56 a 7 pixel per lato; alla fine fa una media e ottiene 2.048 numeri.
   - **ViT-B/16 e DINOv2** sono vision transformer: tagliano l'immagine in tasselli (196 di 16 pixel, o 256 di 14 pixel), li fanno "parlare" tra loro in 12 o 24 blocchi di attenzione, e riassumono tutto in un vettore di 768 o 1.024 numeri.
 - **Funzioni:** `build` costruisce il modello senza classificatore e lo blocca; `preprocess` prepara l'immagine; `describe` restituisce i numeri dell'architettura (dimensione del vettore, blocchi, tasselli, parametri), che finiscono anche nella dashboard; `embed_images` trasforma un elenco di immagini in vettori, a gruppi di 32; `cached_vectors` calcola i vettori di tutto il registro una volta sola e li salva in `embeddings/`, accanto all'elenco delle immagini. La volta dopo li rilegge, ma solo se l'elenco è identico.
-- **Quanto ci vuole:** sulla GPU del Mac, per 10.015 immagini, 75 secondi con ResNet-50, due minuti e mezzo con ViT-B/16, 11 minuti con DINOv2.
+- **Due modi di caricare i pesi:** per i tre modelli liberi timm legge da solo il file `model.safetensors`. Per PanDerm il file è quello degli autori, con nomi diversi: lo traduce il modulo `panderm.py`, nella scheda qui sotto.
+- **Quanto ci vuole:** sulla GPU del Mac, per 10.015 immagini, 75 secondi con ResNet-50, due minuti e mezzo con ViT-B/16, 11 minuti con DINOv2, 8 minuti e mezzo con PanDerm.
 - **Un dato che fa capire il metodo:** DINOv2 ha circa 303 milioni di pesi congelati, mentre la testa ne ha 7.175. Si addestra circa un peso ogni 42.000.
-- **Test:** quindici test in `test_backbones.py`: dimensione dei vettori e numero di parametri, tasselli e blocchi, i quattro stadi della ResNet, il congelamento, il ritaglio a 224, il messaggio se mancano i pesi, che i pesi veri sostituiscano davvero quelli casuali, che i vettori escano nello stesso ordine delle immagini, e che quelli salvati si riusino solo per le stesse immagini.
+- **Test:** quindici test in `test_backbones.py`: dimensione dei vettori e numero di parametri, tasselli e blocchi, i quattro stadi della ResNet, il congelamento, il ritaglio a 224, il messaggio se mancano i pesi, che i pesi veri sostituiscano davvero quelli casuali, che i vettori escano nello stesso ordine delle immagini, e che quelli salvati si riusino solo per le stesse immagini. Con PanDerm i test diventano diciassette, perché due sono ripetuti per ogni backbone.
+
+### `neo/panderm.py` — tradurre PanDerm per timm (P4b)
+- **A cosa serve:** PanDerm è un ViT-Large addestrato su più di 2 milioni di immagini di pelle. Gli autori pubblicano i pesi e il loro codice, ma il codice ha una licenza "senza modifiche" (CC BY-NC-ND): non possiamo copiarlo nel progetto. Allora prendiamo il ViT-L/16 di timm, che ha gli stessi strati con altri nomi, e ci versiamo dentro i pesi di PanDerm.
+- **Le tre differenze da tradurre:**
+  - **il bias dell'attenzione:** PanDerm ha un bias per le domande (q) e uno per i valori (v), nessuno per le chiavi; timm ne ha uno solo per tutti e tre. Si mettono in fila: q, poi zeri, poi v;
+  - **la layer scale:** in ogni blocco PanDerm moltiplica le due uscite per dei fattori imparati, `gamma_1` e `gamma_2`; in timm si chiamano `ls1.gamma` e `ls2.gamma`, e vanno accesi con un'opzione;
+  - **le posizioni dei tasselli:** PanDerm non le impara, le calcola con una formula di seni e coseni. Nel file ci sono già; se mancassero, il modulo le calcola allo stesso modo.
+- **La regola più importante:** ogni peso del modello deve arrivare dal file. Se ne manca uno, o ha la forma sbagliata, il caricamento si ferma con un errore. Un peso lasciato a caso darebbe vettori sbagliati che sembrano normali. Il codice degli autori non fa questo controllo.
+- **Cosa resta fuori:** 92 voci del file servono solo al pre-addestramento (il "decoder" che ricostruisce i pezzi nascosti dell'immagine). Il modulo le elenca e le lascia da parte, come fanno gli autori.
+- **La prova che funziona:** abbiamo dato le stesse immagini al modello degli autori e al nostro. I vettori coincidono: la differenza più grande è 5 milionesimi, su numeri grandi circa 0,36. È solo arrotondamento.
+- **Sicurezza:** il file `.pth` si apre in modalità "solo pesi", che non può eseguire codice. Gli autori non pubblicano un'impronta: quella nel catalogo è la nostra, presa il giorno del download. Garantisce che tutti usino lo stesso file, non che sia l'originale.
+- **Test:** sette test in `test_panderm.py`, su un ViT piccolo scritto "alla PanDerm": i pesi tornano identici, il bias è q-zeri-v, se manca un peso o la forma è sbagliata si ferma, le posizioni hanno la forma giusta, quelle mancanti vengono calcolate, e nel file vero le posizioni sono proprio la formula.
 
 ### `neo/metrics.py` — le metriche (P4)
 - **A cosa serve:** misura quanto è bravo un modello, con due domande. Prima: quale delle 7 diagnosi? Seconda: maligna o benigna?
@@ -205,7 +218,7 @@ Deciso da Cesar il 28 novembre 2026: tre strumenti insieme.
 ## Numeri a oggi
 | Voce | Valore |
 |------|--------|
-| File di codice | 17 |
-| Righe di codice | circa 1.950 |
-| Test | 80, tutti superati |
+| File di codice | 18 |
+| Righe di codice | circa 2.100 |
+| Test | 89, tutti superati |
 | Comandi | `neo-check`, `neo-data` con 7 sottocomandi, `neo-baseline` |

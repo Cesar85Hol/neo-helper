@@ -41,6 +41,7 @@ Esegue i test. Ogni test è elencato per nome con il suo esito (`PASSED`, `FAILE
 | `tests/test_artifacts.py` | bordo nero: assente in un'immagine a pieno campo, presente con campo rotondo, minore con apertura più larga, non scatta per una lesione scura al centro |
 | `tests/test_backbones.py` | ogni backbone ha pesi fissati e verificati; dimensione del vettore e numero di parametri; tasselli e blocchi dei vision transformer; quattro stadi di ResNet-50; backbone congelati; immagini preparate come quadrato 224 × 224; messaggio chiaro se mancano i pesi; pesi veri caricati; un vettore per immagine nell'ordine giusto; vettori salvati riusati solo per le stesse immagini |
 | `tests/test_baseline.py` | punteggio di malignità, specificità a sensibilità fissata e AUC parziale su esempi calcolati a mano; il bootstrap estrae lesioni intere ed è riproducibile; la testa lineare impara classi separabili; la validazione incrociata non divide mai una lesione; la parte di test non viene mai usata; tutti i sottogruppi presenti; prove registrate in MLflow |
+| `tests/test_panderm.py` | traduzione di PanDerm su un ViT piccolo: stessi pesi, bias dell'attenzione q-zeri-v, il caricamento si ferma se un peso manca o ha la forma sbagliata, posizioni seno-coseno, posizioni del checkpoint vero |
 
 I test non usano mai la rete né i dataset veri: lavorano su piccoli file finti in una cartella temporanea.
 
@@ -88,7 +89,8 @@ Dataset, licenze e formato del registro sono descritti in [data/README_it.md](da
 | `neo/data/` | catalogo dei dataset, download, registro dati, ricerca dei duplicati, divisione per lesione (`neo-data`) |
 | `neo/concepts.py` | punteggi dei concetti con MONET (immagini e parole nello stesso spazio di vettori) |
 | `neo/plots.py` | funzioni per i grafici, con un unico stile leggibile anche da chi è daltonico |
-| `neo/backbones.py` | backbone congelati (ResNet-50, ViT-B/16, DINOv2): caricamento, preparazione delle immagini, vettori salvati una volta |
+| `neo/backbones.py` | backbone congelati (ResNet-50, ViT-B/16, DINOv2, PanDerm): caricamento, preparazione delle immagini, vettori salvati una volta |
+| `neo/panderm.py` | checkpoint di PanDerm tradotto nel ViT-L/16 di timm e caricato in modo rigoroso (il codice degli autori non è copiato: licenza ND) |
 | `neo/heads.py` | testa lineare: standardizzazione + regressione logistica, C scelto con validazione incrociata per lesione |
 | `neo/metrics.py` | metriche con intervalli di confidenza (bootstrap per lesione) |
 | `neo/baseline.py` | linee di base sulla validazione, per sottogruppo, registrate in MLflow (`neo-baseline`) |

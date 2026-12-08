@@ -1,6 +1,6 @@
 # 15 — Milestone 2, pacchetto 4: le baseline con backbone congelati
 
-> Riassunto del solo pacchetto P4 della Milestone 2, scritto per essere letto o ascoltato senza aprire il codice. Aggiornato al 2 dicembre 2026: è fatta la prima parte, **P4a**, con i tre backbone a licenza libera. Nella seconda metà c'è una guida al codice, file per file.
+> Riassunto del solo pacchetto P4 della Milestone 2, scritto per essere letto o ascoltato senza aprire il codice. Aggiornato all'8 dicembre 2026: sono fatte le prime due parti, **P4a** con i tre backbone a licenza libera e **P4b** con PanDerm, il modello specifico per la dermatologia. Dopo P4b c'è una guida al codice di P4a, file per file.
 > I dettagli sono nel [diario](diario.md), nelle [schede del codice](14_schede_codice_M2.md), nella [dashboard della M2](dashboard/neo_helper_M2.html) (vista "Modelli e architettura") e nella pull request #38 su GitHub.
 
 ## In una frase
@@ -14,7 +14,7 @@ Alla fine del pacchetto 3 avevamo:
 
 Il pacchetto 4 è il primo in cui un modello impara qualcosa. È diviso in tre parti:
 - **P4a**, i backbone liberi (ResNet-50, ViT-B/16, DINOv2): **fatto**;
-- **P4b**, PanDerm, il modello specifico per la dermatologia: da fare;
+- **P4b**, PanDerm, il modello specifico per la dermatologia: **fatto** (vedi la sezione "P4b" più sotto);
 - **P4c**, Derm Foundation di Google: da fare.
 
 ## L'idea: un backbone congelato e una testa
@@ -142,10 +142,108 @@ I test sono 80, tutti superati; 14 sono nuovi in P4a. I più importanti:
 - **Dashboard**, vista "Modelli e architettura": la card "I risultati di P4a" mostra una misura alla volta, per ogni sottogruppo e backbone, con l'intervallo disegnato come una barra.
 - **Schede del codice:** quattro schede per P4, cioè `backbones`, `metrics`, `heads` e `baseline`.
 
+## P4b — PanDerm
+
+### Perché PanDerm
+PanDerm (Yan e colleghi, Nature Medicine 2025) è un ViT-Large, la stessa taglia di DINOv2, ma addestrato su **più di 2 milioni di immagini di pelle**: dermoscopia, foto cliniche, fotografia total body e istologia. È il candidato principale per RQ1. La domanda era semplice: un modello che ha visto soprattutto pelle guarda di più la lesione e meno il centro?
+
+### Il problema: pesi da una parte, codice con licenza "senza modifiche"
+Gli autori pubblicano due cose:
+- i **pesi**, un file di 1,42 GB su Google Drive, senza impronta;
+- il **codice** del modello, con licenza CC BY-NC-ND: non commerciale e **senza modifiche**.
+
+Copiare il loro codice nel progetto e adattarlo sarebbe una modifica. Allora abbiamo fatto il contrario: abbiamo preso il ViT-L/16 di timm, che ha gli stessi strati, e ci abbiamo versato dentro i loro pesi, traducendo i nomi. Lo fa il nuovo modulo `ml/neo/panderm.py`.
+
+Le differenze da tradurre sono tre:
+1. **il bias dell'attenzione:** PanDerm ne ha uno per le domande e uno per i valori, nessuno per le chiavi; timm ne ha uno unico. Si mettono in fila: domande, zeri, valori;
+2. **la layer scale:** due fattori per blocco che PanDerm impara e timm chiama con un altro nome;
+3. **le posizioni dei tasselli:** PanDerm le calcola con una formula di seni e coseni invece di impararle. Nel file ci sono già, e abbiamo verificato che sono proprio quella formula.
+
+E una regola in più rispetto agli autori: **ogni peso del modello deve arrivare dal file**, altrimenti il caricamento si ferma. Il loro caricatore, se un peso manca, lo lascia a caso senza dirlo.
+
+### La prova: stessi vettori del codice degli autori
+Il codice degli autori l'abbiamo usato una volta sola, fuori dal progetto, per un confronto. Stesse immagini al loro modello e al nostro:
+
+| Controllo | Risultato |
+|---|---|
+| Differenza più grande tra i vettori | 0,000005, su numeri grandi circa 0,36: solo arrotondamento |
+| Somiglianza (coseno) minima | 0,99999994 |
+| Voci del file lasciate da parte | 92, le stesse per loro e per noi: servono solo al pre-addestramento |
+| Posizioni nel file e formula seno-coseno | uguali entro un decimilionesimo |
+
+Quindi la traduzione è fedele. Il download è stato fatto con il permesso di Cesar; il file è fissato nel catalogo con un'impronta SHA-256 **nostra**, presa quel giorno. Garantisce che chiunque rifaccia il lavoro usi lo stesso file, non che sia quello originale: gli autori un'impronta non la pubblicano.
+
+### Lo stesso protocollo degli altri
+PanDerm è passato per la stessa strada di P4a: immagine a 224 pixel con ritaglio centrale, colori normalizzati come ImageNet, vettori da 1.024 numeri calcolati una volta sola (8 minuti e mezzo sulla GPU del Mac), poi la stessa testa lineare, le stesse misure, la sola validazione. La validazione incrociata ha scelto C = 0,03, lontano dal bordo della griglia.
+
+### I risultati
+
+| Misura (validazione) | ResNet-50 | ViT-B/16 | DINOv2 | **PanDerm** |
+|---|---|---|---|---|
+| Accuratezza bilanciata | 0,62 | 0,69 | 0,68 | **0,77** |
+| AUC maligno/benigno | 0,88 | 0,91 | 0,91 | **0,93** |
+| Specificità a sensibilità 90% | 0,63 | 0,72 | 0,74 | **0,76** |
+| Specificità a sensibilità 95% | 0,54 | 0,61 | 0,64 | **0,68** |
+| AUC del melanoma | 0,83 | 0,90 | 0,87 | **0,92** |
+| AUC, solo diagnosi istologiche | 0,79 | 0,85 | 0,84 | **0,87** |
+
+### Cosa ci dicono
+
+**1. PanDerm è il migliore su ogni misura complessiva, soprattutto sulle sette diagnosi.** L'accuratezza bilanciata sale di 8 punti, da 0,69 a 0,77; il suo intervallo (0,72–0,83) tocca appena quello di ViT-B/16 (0,62–0,75). Sulla domanda maligno/benigno il vantaggio è più piccolo, 0,93 contro 0,91, e gli intervalli si sovrappongono. Per dire con sicurezza "è meglio" serve un confronto **appaiato**, cioè sulle stesse immagini rimescolate insieme: è in lista.
+
+**2. La distanza sulle diagnosi istologiche si riduce, ma poco.** Era la domanda chiave. Tra il risultato complessivo e quello sulle sole diagnosi istologiche la distanza era di 7–8 punti con ViT-B/16 e DINOv2; con PanDerm è di 6 punti (0,93 contro 0,87). Va nella direzione giusta, ma la differenza è piccola e dentro gli intervalli. Il confondimento tra centro e diagnosi resta, anche con un modello che ha visto solo pelle.
+
+**3. Il guadagno più grande è a rosendahl.** Nel centro australiano l'accuratezza bilanciata passa da 0,52 (DINOv2) a 0,73, e l'AUC del melanoma da 0,74 a 0,86. Ci sono due spiegazioni possibili:
+- **dominio simile:** PanDerm è stato addestrato soprattutto su immagini australiane, quindi conosce quel tipo di foto e di pazienti;
+- **immagini già viste:** se alcune foto di rosendahl fossero anche nei dati di PanDerm, il risultato sarebbe gonfiato. Dall'articolo: HAM10000 non è tra le 11 fonti di pre-addestramento, e lo studio Rosendahl non compare tra le fonti. Ma l'articolo non dice di aver cercato duplicati con i dati di valutazione. Il rischio è basso ma **non escluso** ⚠️.
+
+**4. Il bordo nero e i centri piccoli.** Con il bordo nero PanDerm perde un po', come gli altri, con intervalli larghi. vienna_dias ha solo 77 immagini: lì PanDerm non è il migliore, ma gli intervalli sono così larghi che non si può dire niente.
+
+### Il protocollo degli autori, come controllo
+Gli autori preparano le immagini in modo un po' diverso dal nostro: lato corto a 256 pixel (non 224), poi ritaglio centrale di 224, e una deviazione standard del rosso di 0,228 invece di 0,229 (quasi certamente un refuso nel loro codice). Il ritaglio da 256 taglia via un bordo più largo dell'immagine. Per essere sicuri che il nostro protocollo non penalizzi PanDerm, abbiamo rifatto tutto con il loro: vettori nuovi, stessa testa, stesse misure.
+
+| Misura (validazione) | Nostro protocollo | Protocollo degli autori |
+|---|---|---|
+| Accuratezza bilanciata | 0,77 | 0,79 |
+| AUC maligno/benigno | 0,93 | 0,93 |
+| Specificità a sensibilità 95% | 0,68 | 0,66 |
+| AUC, solo diagnosi istologiche | 0,87 | 0,87 |
+
+Le differenze sono piccole e vanno in tutte e due le direzioni, ben dentro gli intervalli. Le conclusioni non cambiano: teniamo il nostro protocollo, uguale per tutti i backbone. Questo controllo è stato fatto una volta, con uno script fuori dal progetto, e non è nella tabella dei risultati.
+
+### Il confronto con l'articolo
+Nell'articolo PanDerm su HAM10000 arriva più in alto, ma non si può confrontare direttamente:
+- usano un'altra divisione dei dati e un'altra misura (F1 pesato, che premia le classi grandi come i nevi);
+- la loro testa lineare ha una regolarizzazione fissa, la nostra è scelta con la validazione incrociata per lesione;
+- noi misuriamo anche per centro e sulle sole diagnosi istologiche, che l'articolo non riporta.
+
+### I controlli automatici di P4b
+Nove test in più, 89 in tutto, tutti superati:
+- sette nuovi in `test_panderm.py`, su un ViT piccolo scritto "alla PanDerm": i pesi tornano identici; il bias è domande-zeri-valori; un peso mancante o di forma sbagliata ferma il caricamento; le posizioni seno-coseno hanno la forma giusta e, se mancano, vengono calcolate; nel file vero le posizioni sono proprio la formula;
+- due in `test_backbones.py`, che ora provano anche PanDerm: vettore da 1.024 numeri, 303,35 milioni di pesi, pesi veri caricati.
+
+### Numeri di P4b
+| Voce | Valore |
+|---|---|
+| Pesi scaricati | 1,42 GB (checkpoint degli autori) |
+| Pesi congelati di PanDerm | 303.350.784 |
+| Vettori calcolati | 10.015, in 8 minuti e mezzo |
+| Pesi addestrati nella testa | 7.175 |
+| Test | 89, tutti superati (9 nuovi) |
+| File nuovi | `ml/neo/panderm.py`, `ml/tests/test_panderm.py` |
+
+### Come leggere il codice di P4b
+Nella pull request, in questo ordine:
+1. `ml/neo/panderm.py`: la traduzione, con le tre differenze spiegate in cima;
+2. `ml/neo/backbones.py`: le due righe nuove per scegliere tra "timm legge da solo" e "traduci PanDerm";
+3. `ml/neo/data/sources.py`: la voce del catalogo, con la nota sull'impronta;
+4. `ml/tests/test_panderm.py`: come si prova una traduzione senza scaricare 1,4 GB;
+5. `ml/results/baselines_ham10000_validation.csv`: le righe nuove di PanDerm.
+
 ## Cosa resta del pacchetto 4
-- **P4b, PanDerm.** È il candidato principale per RQ1, perché è addestrato su più di 2 milioni di immagini di pelle. Ma i pesi sono su Google Drive senza impronta, e serve il codice degli autori: va valutato insieme prima di scaricare.
 - **P4c, Derm Foundation.** Il modello di Google, pensato per le foto cliniche. Usa TensorFlow e immagini a 448 pixel, e richiede l'accesso con il token Hugging Face di Cesar.
-- **La domanda per PanDerm:** un modello di dermatologia riduce la distanza tra il risultato complessivo e quello sulle sole diagnosi istologiche? Se sì, guarda di più la lesione e meno il centro.
+- **Un confronto appaiato** tra i backbone, sulle stesse immagini rimescolate insieme, per dire se le differenze sono reali.
+- **Duplicati con i dati di PanDerm:** controllare, se possibile, che le immagini di rosendahl non siano nei dati di pre-addestramento ⚠️.
 
 ## Guida al codice di P4a, in sette tappe
 Questa parte spiega il codice nello stesso ordine del giro guidato della pull request #38. Per ogni file: a cosa serve, il percorso al suo interno, le poche righe da guardare e perché sono scritte così. I pezzi di codice sono brevi; i numeri di riga sono quelli della versione nella pull request.
@@ -476,4 +574,8 @@ UV_PROJECT_ENVIRONMENT="$HOME/.venvs/neo-helper-ml" uv run --project ml pytest m
 - **Pipeline:** una catena di passaggi, dove l'uscita di uno è l'entrata del successivo.
 - **Fold:** una delle parti in cui si divide l'addestramento per la validazione incrociata.
 - **timm:** la libreria di Python che contiene le architetture dei modelli per immagini e sa riempirle di pesi.
+- **Checkpoint:** il file con i pesi di un modello, salvato dagli autori.
+- **Layer scale:** due fattori imparati per blocco che dosano quanto conta ogni pezzo del transformer.
+- **Impronta (SHA-256):** un codice calcolato dal file; se cambia anche un solo byte, cambia tutto.
+- **Confronto appaiato:** misurare due modelli sulle stesse immagini rimescolate insieme, per vedere la differenza tra loro e non solo i due risultati separati.
 - **NaN:** "non un numero"; qualunque calcolo che lo tocca si rompe. Nei test serve ad avvelenare le righe proibite.
