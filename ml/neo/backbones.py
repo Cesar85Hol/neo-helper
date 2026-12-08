@@ -27,7 +27,7 @@ from PIL import Image
 from torchvision import transforms
 
 from neo import device as devices
-from neo import paths
+from neo import panderm, paths
 from neo.data.sources import SOURCES
 
 INPUT_SIZE = 224
@@ -42,6 +42,8 @@ class Backbone:
     family: str  # "cnn" (convolutional network) or "vit" (vision transformer)
     pretraining: str  # what the model learned from
     patch: int | None = None  # side of an image patch in pixels (vision transformers only)
+    weights_name: str = "model.safetensors"  # file name of the weights in the catalogue
+    loader: str = "timm"  # "timm": weights in timm format; "panderm": see neo/panderm.py
 
 
 BACKBONES: dict[str, Backbone] = {
@@ -62,6 +64,15 @@ BACKBONES: dict[str, Backbone] = {
             "LVD-142M, self-supervised (no labels)",
             patch=14,
         ),
+        Backbone(
+            "panderm_large",
+            panderm.TIMM_NAME,
+            "vit",
+            "2.1 million skin images in 4 modalities, self-supervised (masked image modelling)",
+            patch=16,
+            weights_name=panderm.WEIGHTS_NAME,
+            loader="panderm",
+        ),
     )
 }
 
@@ -75,7 +86,7 @@ def get_backbone(key: str) -> Backbone:
 def weights_file(key: str) -> Path:
     """Where ``neo-data download <key> --yes`` puts the weights."""
     source = SOURCES[key]
-    return paths.subdir(source.folder) / key / "model.safetensors"
+    return paths.subdir(source.folder) / key / get_backbone(key).weights_name
 
 
 def build(key: str, pretrained: bool = True) -> torch.nn.Module:
@@ -90,15 +101,21 @@ def build(key: str, pretrained: bool = True) -> torch.nn.Module:
         # Vision transformers are built for 224 pixels; timm adapts the
         # position embeddings when the weights were trained at another size.
         options["img_size"] = INPUT_SIZE
-    if pretrained:
-        file = weights_file(key)
-        if not file.is_file():
-            raise FileNotFoundError(
-                f"Weights of '{key}' not found in {file.parent}. "
-                f"Get them with: neo-data download {key} --yes"
-            )
+    if backbone.loader == "panderm":
+        options.update(panderm.TIMM_OPTIONS)
+    file = weights_file(key) if pretrained else None
+    if file is not None and not file.is_file():
+        raise FileNotFoundError(
+            f"Weights of '{key}' not found in {file.parent}. "
+            f"Get them with: neo-data download {key} --yes"
+        )
+    if file is not None and backbone.loader == "timm":
         options["pretrained_cfg_overlay"] = {"file": str(file)}
-    model = timm.create_model(backbone.timm_name, pretrained=pretrained, **options)
+        model = timm.create_model(backbone.timm_name, pretrained=True, **options)
+    else:
+        model = timm.create_model(backbone.timm_name, pretrained=False, **options)
+        if file is not None:  # PanDerm: translate the authors' checkpoint (neo/panderm.py)
+            panderm.load_into(model, file)
     for parameter in model.parameters():
         parameter.requires_grad = False  # frozen: the weights never change
     return model.eval()
