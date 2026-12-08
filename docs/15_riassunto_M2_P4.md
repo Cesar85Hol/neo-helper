@@ -155,6 +155,30 @@ Questa parte spiega il codice nello stesso ordine del giro guidato della pull re
 - **Le tabelle sono di pandas, i numeri di numpy.** Il registro è una tabella pandas, come un foglio Excel con una riga per immagine. I vettori sono una matrice numpy: 10.015 righe, una per immagine, e tante colonne quanti sono i numeri del vettore.
 - **Le maschere di vero e falso.** Una riga come `frame["split"] == "train"` non sceglie nulla da sola: produce una colonna di 10.015 valori, vero dove l'immagine è di addestramento e falso altrove. Usata tra parentesi quadre, `vectors[train]`, tiene solo le righe "vere". È il modo in cui tutto il codice di P4 separa addestramento, validazione e test.
 
+### Prima di cominciare: cos'è timm
+Nel codice di P4 torna spesso la riga `import timm`. Vale la pena capire da dove viene.
+
+**Cos'è.** timm è una **libreria**, cioè una raccolta di codice già scritto da altri che il nostro progetto usa.
+- Il nome sta per **"PyTorch Image Models"**: modelli per le immagini scritti con PyTorch, la libreria di base delle nostre reti neurali.
+- L'ha creata Ross Wightman nel 2019, come progetto aperto e gratuito; oggi è mantenuta insieme a Hugging Face, con licenza Apache 2.0.
+- È lo standard di fatto nella ricerca sulle immagini: la usano molti articoli, compreso quello di PanDerm.
+- La versione installata da noi, la 1.0.31, contiene 1.371 architetture e 1.826 versioni con pesi già addestrati.
+
+**Da dove arriva nel progetto.**
+1. È scritta tra le dipendenze in `ml/pyproject.toml`, la lista della spesa del progetto, come un `environment.yml` di conda.
+2. Quando l'ambiente è stato creato con `uv`, timm è stata scaricata e installata in `~/.venvs/neo-helper-ml`, insieme a PyTorch; la versione esatta è fissata in `ml/uv.lock`.
+3. Il codice la "chiama" con `import timm` in due file: `ml/neo/check.py`, fin dal pacchetto 1, per un piccolo modello di prova, e `ml/neo/backbones.py`, da P4, per i backbone.
+
+**Cosa fa per noi.** Un modello è fatto di due cose separate:
+- **l'architettura**, la forma della rete, come la **pianta di un edificio**;
+- **i pesi**, i milioni di numeri imparati durante l'addestramento: **l'esperienza** del modello.
+
+timm è un **catalogo di piante pronte**. Con `timm.create_model("vit_large_patch14_dinov2.lvd142m", num_classes=0, ...)` cerca la pianta con quel nome e costruisce l'edificio vuoto. `num_classes=0` toglie l'ultimo piano, il classificatore. `pretrained_cfg_overlay` dice da quale file prendere i pesi: il nostro, verificato con l'impronta. timm dà anche le istruzioni d'uso di ogni modello, per esempio la media e la dispersione dei colori: è da lì che `preprocess` prende la normalizzazione giusta.
+
+**Il legame con Hugging Face.** I pesi di P4a stanno su Hugging Face sotto il nome `timm`, per esempio `timm/resnet50.a1_in1k`: li pubblicano gli autori stessi della libreria.
+
+**Perché conta per PanDerm.** PanDerm non è nel catalogo di timm: gli autori hanno scritto la loro pianta, in un file loro. Ma è quasi identica al ViT-Large di timm, con tre piccole differenze: le posizioni dei tasselli calcolate con una formula invece che imparate, una costante dell'attenzione solo su due dei tre pezzi, e due piccoli fattori di scala in ogni blocco. Per questo prendiamo la pianta di timm e ci versiamo dentro i pesi di PanDerm, traducendo i nomi. Così non copiamo il loro codice, il che rispetta anche la licenza "ND", e PanDerm si usa come gli altri backbone. Una prova di equivalenza controlla la traduzione: stessa immagine nella loro pianta e nella nostra, stessi numeri in uscita.
+
 ### Tappa 1 — `ml/neo/backbones.py`: costruire il backbone e preparare l'immagine
 **A cosa serve.** Trasforma un'immagine in un vettore, con un modello che non impara.
 
@@ -451,4 +475,5 @@ UV_PROJECT_ENVIRONMENT="$HOME/.venvs/neo-helper-ml" uv run --project ml pytest m
 - **Maschera:** una colonna di vero e falso che dice quali righe tenere.
 - **Pipeline:** una catena di passaggi, dove l'uscita di uno è l'entrata del successivo.
 - **Fold:** una delle parti in cui si divide l'addestramento per la validazione incrociata.
+- **timm:** la libreria di Python che contiene le architetture dei modelli per immagini e sa riempirle di pesi.
 - **NaN:** "non un numero"; qualunque calcolo che lo tocca si rompe. Nei test serve ad avvelenare le righe proibite.
