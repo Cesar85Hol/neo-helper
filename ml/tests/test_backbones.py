@@ -136,3 +136,46 @@ def test_vectors_are_saved_and_reused(monkeypatch, tmp_path, random_models):
     np.testing.assert_array_equal(first, second)
     backbones.cached_vectors("resnet50_in1k", frame.iloc[:2], "fake", "cpu")
     assert len(calls) == 2  # a different image list means new vectors
+
+
+def test_class_token_of_the_summary_is_the_baseline_vector(random_models, tmp_path):
+    frame = fake_registry(tmp_path, count=3)
+    model = random_models["vit_base_in21k"]
+    files = [tmp_path / f for f in frame["file"]]
+    tokens_file = tmp_path / "tokens.npy"
+    summary = backbones.embed_tokens(files, model, torch.device("cpu"), tokens_file, batch_size=2)
+    vectors = backbones.embed_images(files, model, torch.device("cpu"))
+    assert summary.shape == (3, 2 * 768)
+    np.testing.assert_allclose(summary[:, :768], vectors, rtol=1e-4, atol=1e-5)
+    tokens = np.load(tokens_file, mmap_mode="r")
+    assert tokens.shape == (3, 197, 768) and tokens.dtype == np.float16  # class token + 196 patches
+    patch_mean = tokens[:, 1:].astype(np.float32).mean(axis=1)
+    np.testing.assert_allclose(summary[:, 768:], patch_mean, atol=2e-2)  # float16 rounding
+
+
+def test_tokens_are_saved_and_reused(monkeypatch, tmp_path, random_models):
+    monkeypatch.setenv("NEO_DATA_DIR", str(tmp_path))
+    frame = fake_registry(tmp_path, count=2)
+    calls = []
+
+    def fake_build(key, pretrained=True):
+        calls.append(key)
+        return random_models[key]
+
+    monkeypatch.setattr(backbones, "build", fake_build)
+    backbones.cached_tokens("vit_base_in21k", frame, "fake", "cpu")
+    backbones.cached_tokens("vit_base_in21k", frame, "fake", "cpu")
+    assert calls == ["vit_base_in21k"]
+    backbones.cached_tokens("vit_base_in21k", frame, "fake", "cpu", keep_tokens=True)
+    assert len(calls) == 2  # the token file was missing: computed again
+    assert backbones.load_tokens("vit_base_in21k", "fake").shape == (2, 197, 768)
+
+
+def test_resnet_has_no_patch_tokens(random_models, tmp_path):
+    frame = fake_registry(tmp_path, count=1)
+    with pytest.raises(ValueError, match="vision transformers"):
+        backbones.embed_tokens(
+            [tmp_path / f for f in frame["file"]],
+            random_models["resnet50_in1k"],
+            torch.device("cpu"),
+        )

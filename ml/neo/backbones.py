@@ -223,3 +223,111 @@ def cached_vectors(
     np.save(vectors_path, vectors)
     frame[["uid"]].to_csv(uids_path, index=False)
     return vectors
+
+
+# --- Package P4d: more than the class token -----------------------------------
+#
+# A vision transformer gives one output vector per patch plus the class token.
+# The baselines keep only the class token. Package P4d also keeps:
+#   - the "summary": class token and mean of the patch tokens side by side
+#     (2 x vector size), as in the linear evaluation of DINOv2;
+#   - optionally all the tokens, in half precision, for a head that learns
+#     which patches to look at (attentive probe). They are large: about 4 GB
+#     for 10,015 images with ViT-L/16, so they are written straight to disk.
+
+
+def tokens_paths(key: str, source: str) -> dict[str, Path]:
+    """Files of the token outputs of one backbone on one registry."""
+    folder = paths.subdir("embeddings", create=True)
+    stem = f"{key}_{source}"
+    return {
+        "summary": folder / f"{stem}_clsmean.npy",
+        "tokens": folder / f"{stem}_tokens.npy",
+        "uids": folder / f"{stem}_tokens_uids.csv",
+    }
+
+
+def embed_tokens(
+    files: list[Path],
+    model: torch.nn.Module,
+    device: torch.device,
+    tokens_file: Path | None = None,
+    batch_size: int = 32,
+    progress: bool = False,
+) -> np.ndarray:
+    """Class token + mean of the patch tokens for every image (float32, n x 2 vector size).
+
+    With ``tokens_file`` every token of every image is also written there, in
+    float16, as an array of shape (images, tokens, vector size).
+    """
+    if not hasattr(model, "num_prefix_tokens"):
+        raise ValueError("Only vision transformers have patch tokens.")
+    prepare = preprocess(model)
+    prefix = model.num_prefix_tokens  # class token (and register tokens, if any)
+
+    def load(path: Path) -> torch.Tensor:
+        with Image.open(path) as image:
+            return prepare(image.convert("RGB"))
+
+    model = model.to(device)
+    store = None
+    summaries = []
+    with ThreadPoolExecutor(8) as pool, torch.inference_mode():
+        for start in range(0, len(files), batch_size):
+            batch = torch.stack(list(pool.map(load, files[start : start + batch_size])))
+            tokens = model.forward_features(batch.to(device)).float()  # after the final norm
+            cls, patches = tokens[:, 0], tokens[:, prefix:]
+            summaries.append(torch.cat([cls, patches.mean(dim=1)], dim=1).cpu())
+            if tokens_file is not None:
+                if store is None:
+                    shape = (len(files), tokens.shape[1], tokens.shape[2])
+                    store = np.lib.format.open_memmap(
+                        tokens_file, mode="w+", dtype=np.float16, shape=shape
+                    )
+                store[start : start + len(batch)] = tokens.half().cpu().numpy()
+            done = min(start + batch_size, len(files))
+            if progress and (done % (batch_size * 20) == 0 or done == len(files)):
+                print(f"  {done} / {len(files)} images", flush=True)
+    if store is not None:
+        store.flush()
+    return torch.cat(summaries).numpy()
+
+
+def cached_tokens(
+    key: str,
+    frame: pd.DataFrame,
+    source: str,
+    device: torch.device | str = "auto",
+    keep_tokens: bool = False,
+    progress: bool = False,
+) -> np.ndarray:
+    """Class token + patch mean of every image of a registry, computed once and saved.
+
+    Reused only if the saved image list is identical (and, with
+    ``keep_tokens``, if the token file exists too).
+    """
+    files = tokens_paths(key, source)
+    ready = files["summary"].is_file() and files["uids"].is_file()
+    if ready and keep_tokens:
+        ready = files["tokens"].is_file()
+    if ready and pd.read_csv(files["uids"])["uid"].tolist() == frame["uid"].tolist():
+        return np.load(files["summary"])
+    if isinstance(device, str):
+        device = devices.select_device(device)
+    model = build(key)
+    root = paths.data_dir()
+    summary = embed_tokens(
+        [root / f for f in frame["file"]],
+        model,
+        device,
+        tokens_file=files["tokens"] if keep_tokens else None,
+        progress=progress,
+    )
+    np.save(files["summary"], summary)
+    frame[["uid"]].to_csv(files["uids"], index=False)
+    return summary
+
+
+def load_tokens(key: str, source: str) -> np.ndarray:
+    """All saved tokens, opened from disk without reading them into memory."""
+    return np.load(tokens_paths(key, source)["tokens"], mmap_mode="r")
