@@ -41,6 +41,7 @@ Runs the tests. Each test is listed by name with its result (`PASSED`, `FAILED` 
 | `tests/test_artifacts.py` | dark corners: none on a full-frame picture, present with a round field of view, smaller with a wider opening, not triggered by a dark lesion in the centre |
 | `tests/test_backbones.py` | every backbone has pinned, verified weights; vector size and number of parameters; patches and blocks of the vision transformers; four stages of ResNet-50; backbones frozen; images prepared as a 224 × 224 square; clear message when the weights are missing; real weights loaded; one vector per image in order; saved vectors reused only for the same images |
 | `tests/test_baseline.py` | malignancy score, specificity at fixed sensitivity and partial AUC on hand-computed examples; bootstrap draws whole lesions and is reproducible; linear head learns separable classes; cross-validation never splits a lesion; the test part is never used; all subgroups reported; runs recorded in MLflow |
+| `tests/test_panderm.py` | PanDerm translation on a small ViT: same weights back, attention bias q-zeros-v, loading stops on a missing or wrong-shaped weight, sine-cosine positions, real checkpoint positions |
 
 The tests never use the network or the real datasets: they work on small fake files in a temporary folder.
 
@@ -88,7 +89,8 @@ Datasets, licences and the registry format are described in [data/README.md](dat
 | `neo/data/` | dataset catalogue, downloads, data registry, duplicate search, split by lesion (`neo-data`) |
 | `neo/concepts.py` | MONET concept scores (image and text in the same vector space) |
 | `neo/plots.py` | chart helpers with one colour-blind-safe style |
-| `neo/backbones.py` | frozen backbones (ResNet-50, ViT-B/16, DINOv2): loading, image preparation, vectors saved once |
+| `neo/backbones.py` | frozen backbones (ResNet-50, ViT-B/16, DINOv2, PanDerm): loading, image preparation, vectors saved once |
+| `neo/panderm.py` | PanDerm checkpoint translated into timm's ViT-L/16 and loaded strictly (the authors' code is not copied: ND licence) |
 | `neo/heads.py` | linear head: standardisation + logistic regression, C chosen by cross-validation by lesion |
 | `neo/metrics.py` | metrics with confidence intervals (bootstrap by lesion) |
 | `neo/baseline.py` | baselines on validation, by subgroup, recorded in MLflow (`neo-baseline`) |

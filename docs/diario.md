@@ -399,3 +399,30 @@
 ### Prossimi passi
 1. Cesar legge e unisce la pull request di P4a.
 2. **P4b, PanDerm:** pesi su Google Drive senza impronta e codice degli autori da usare, da valutare insieme prima di scaricare.
+
+## 2026-12-08/09 — P4b: PanDerm
+- **Spiegazione di timm** aggiunta al Word di P4 (`M2_P4_baseline_congelate.docx`), prima della guida al codice.
+- **Download** (con il permesso di Cesar): checkpoint degli autori `panderm_ll_data6_checkpoint-499.pth`, 1,42 GB, da Google Drive. Gli autori non pubblicano un'impronta: nel catalogo (`sources.py`) c'è la **nostra** SHA-256, presa al download. Il file si apre in modalità "solo pesi", che non esegue codice. Dentro: 458 voci, di cui 366 dell'encoder (303,3 milioni di pesi) e 92 solo per il pre-addestramento.
+- **Traduzione in timm** (`ml/neo/panderm.py`): il codice degli autori è CC BY-NC-ND e non si copia. I pesi vanno nel ViT-L/16 di timm traducendo tre cose: bias q/v → un bias unico con zeri per le chiavi; `gamma_1/2` → layer scale; posizioni seno-coseno (nel file ci sono già, uguali alla formula entro 1,2·10⁻⁷). Caricamento rigoroso: se manca un peso si ferma.
+- **Controllo di equivalenza**, una volta sola e fuori dal progetto, con il codice degli autori: stesse 3 immagini più una casuale, differenza massima 4,8·10⁻⁶ su valori intorno a 0,36, coseno 0,99999994; le 92 voci lasciate da parte sono le stesse per loro e per noi. Un intoppo: il loro file registra i modelli in timm e va caricato come modulo con un nome.
+- **Test:** `test_panderm.py` (7 test, su un ViT piccolo scritto "alla PanDerm") e PanDerm nei test parametrizzati di `test_backbones.py`. 89 test superati, nessuno saltato.
+- **Vettori:** 10.015 immagini in 508 secondi sulla GPU del Mac.
+- **Risultati (validazione):** C = 0,03.
+
+  | | ResNet-50 | ViT-B/16 | DINOv2 | PanDerm |
+  |---|---|---|---|---|
+  | Accuratezza bilanciata | 0,616 | 0,689 | 0,682 | **0,769** |
+  | AUC maligno/benigno | 0,881 | 0,913 | 0,911 | **0,927** |
+  | Specificità a sensibilità 95% | 0,543 | 0,613 | 0,644 | **0,676** |
+  | AUC solo istologia | 0,792 | 0,846 | 0,835 | **0,870** |
+
+  Il divario tra risultato complessivo e sole diagnosi istologiche scende da 7–8 a 6 punti: nella direzione giusta, ma dentro gli intervalli. Il guadagno più grande è a rosendahl (accuratezza bilanciata da 0,52 a 0,73).
+- **Sovrapposizione con il pre-addestramento ⚠️:** letto il Methods dell'articolo (arXiv 2410.15038). HAM10000 non è tra le 11 fonti; la fonte dermoscopica più grande (MMT, oltre 150 cliniche in Australia e Nuova Zelanda) non nomina lo studio Rosendahl; ma non c'è nessuna ricerca di duplicati con i dati di valutazione. Rischio basso, non escluso.
+- **Protocollo degli autori (controllo di sensibilità):** lato corto a 256 e ritaglio di 224, std 0,228, con uno script una tantum fuori dal progetto. Accuratezza bilanciata 0,791 (contro 0,769), AUC maligno 0,930 (0,927), specificità a 95% 0,659 (0,676), AUC solo istologia 0,873 (0,870); C = 0,01. Differenze piccole, in tutte e due le direzioni: si tiene il nostro protocollo, uguale per tutti.
+- Dashboard: PanDerm tra i modelli nel codice e nei risultati, modulo `neo.panderm`, 7 test nuovi, storia, decisioni e punti aperti. Scheda del codice di `panderm.py`; riassunto P4 con la sezione P4b; README di `ml/` nelle tre lingue; nota sulla licenza in `02_risorse.md`.
+
+### Prossimi passi
+1. Cesar legge e unisce la pull request di P4b.
+2. **P4c, Derm Foundation:** TensorFlow, 448 pixel, accesso con il token Hugging Face di Cesar.
+3. Confronto appaiato tra i backbone (bootstrap sulle stesse immagini).
+

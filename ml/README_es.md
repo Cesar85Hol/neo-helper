@@ -41,6 +41,7 @@ Ejecuta las pruebas. Cada prueba aparece con su nombre y su resultado (`PASSED`,
 | `tests/test_artifacts.py` | borde negro: ausente en una imagen a campo completo, presente con campo redondo, menor con una apertura más ancha, no se activa por una lesión oscura en el centro |
 | `tests/test_backbones.py` | cada modelo base tiene pesos fijados y verificados; tamaño del vector y número de parámetros; teselas y bloques de los vision transformer; cuatro etapas de ResNet-50; modelos congelados; imágenes preparadas como cuadrado de 224 × 224; mensaje claro si faltan los pesos; pesos reales cargados; un vector por imagen en orden; vectores guardados reutilizados solo para las mismas imágenes |
 | `tests/test_baseline.py` | puntuación de malignidad, especificidad a sensibilidad fija y AUC parcial en ejemplos calculados a mano; el bootstrap extrae lesiones enteras y es reproducible; la cabeza lineal aprende clases separables; la validación cruzada nunca divide una lesión; la parte de prueba nunca se usa; todos los subgrupos presentes; ejecuciones registradas en MLflow |
+| `tests/test_panderm.py` | traducción de PanDerm con un ViT pequeño: mismos pesos, sesgo de la atención q-ceros-v, la carga se detiene si un peso falta o tiene la forma errónea, posiciones seno-coseno, posiciones del checkpoint real |
 
 Las pruebas nunca usan la red ni los conjuntos de datos reales: trabajan con pequeños archivos falsos en una carpeta temporal.
 
@@ -88,7 +89,8 @@ Los conjuntos de datos, las licencias y el formato del registro se describen en 
 | `neo/data/` | catálogo de conjuntos de datos, descargas, registro de datos, búsqueda de duplicados, partición por lesión (`neo-data`) |
 | `neo/concepts.py` | puntuaciones de conceptos con MONET (imágenes y palabras en el mismo espacio de vectores) |
 | `neo/plots.py` | funciones para los gráficos, con un único estilo legible también para personas con daltonismo |
-| `neo/backbones.py` | modelos base congelados (ResNet-50, ViT-B/16, DINOv2): carga, preparación de imágenes, vectores guardados una vez |
+| `neo/backbones.py` | modelos base congelados (ResNet-50, ViT-B/16, DINOv2, PanDerm): carga, preparación de imágenes, vectores guardados una vez |
+| `neo/panderm.py` | checkpoint de PanDerm traducido al ViT-L/16 de timm y cargado de forma estricta (el código de los autores no se copia: licencia ND) |
 | `neo/heads.py` | cabeza lineal: estandarización + regresión logística, C elegido con validación cruzada por lesión |
 | `neo/metrics.py` | métricas con intervalos de confianza (bootstrap por lesión) |
 | `neo/baseline.py` | líneas base en validación, por subgrupo, registradas en MLflow (`neo-baseline`) |

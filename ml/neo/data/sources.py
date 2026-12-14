@@ -309,8 +309,44 @@ DINOV2_VITL14 = _timm_weights(
     card=(4011, "3d5aa95f716077ea691039ff9338145c63a27ca6"),
 )
 
+# PanDerm (Yan et al., Nature Medicine 2025): the authors share the checkpoint
+# on Google Drive, without a checksum. The SHA-256 below is the one of the file
+# we downloaded on 2026-12-08 (trust on first use): it guarantees that everyone
+# works on the same file, not that it is the authors' original. The licence
+# forbids commercial use and derivatives, so neither the weights nor the vectors
+# made with them are redistributed.
+PANDERM_LARGE = Source(
+    key="panderm_large",
+    title="PanDerm Large: dermatology foundation model, ViT-L/16 (CAE pre-training)",
+    license="CC BY-NC-ND 4.0",
+    license_url="https://creativecommons.org/licenses/by-nc-nd/4.0/",
+    doi="10.1038/s41591-025-03747-y",
+    landing_page="https://github.com/SiyuanYan1/PanDerm",
+    version="panderm_ll_data6_checkpoint-499 (Google Drive id 1SwEzaOlFV_gBKf2UzeowMC8z9UH7AQbE)",
+    checked="2026-12-08",
+    folder="weights",
+    files=(
+        RemoteFile(
+            "panderm_ll_data6_checkpoint-499.pth",
+            "https://drive.usercontent.google.com/download"
+            "?id=1SwEzaOlFV_gBKf2UzeowMC8z9UH7AQbE&export=download&confirm=t",
+            1418820654,
+            "sha256:23405e92f853c6f7ac9da80ccf4cfde84d4feb22cd9d7b98c7e850e3875554b2",
+        ),
+    ),
+)
+
 SOURCES: dict[str, Source] = {
-    s.key: s for s in (HAM10000, CHANDA2024, MONET, RESNET50_IN1K, VIT_BASE_IN21K, DINOV2_VITL14)
+    s.key: s
+    for s in (
+        HAM10000,
+        CHANDA2024,
+        MONET,
+        RESNET50_IN1K,
+        VIT_BASE_IN21K,
+        DINOV2_VITL14,
+        PANDERM_LARGE,
+    )
 }
 
 
