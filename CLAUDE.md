@@ -43,3 +43,4 @@ Three tools together, for every work package from M2-P4 on:
 
 ## Word files per package (decided 2026-12-01)
 - From M2-P4 on, every package has its own Word summary with only that package's progress, named `M<milestone>_P<package>_<topic>.docx` (e.g. `outputs/milestone2/M2_P4_baseline_congelate.docx`), so files sort in order and are not confused. Its source is one Markdown summary in `docs/` (e.g. `docs/15_riassunto_M2_P4.md`), added to `tools/build_word.sh`. Update the same file while the package goes on (P4a, P4b, ...).
+- **Never overwrite a Word file Cesar already has (decided 2026-12-14).** Every package step (P4b, P4c, ...) and every in-depth guide gets a **new** Word file with its own Markdown source, e.g. `M2_P4b_panderm_in_timm.docx` from `docs/16_panderm_in_timm.md`. Build only the new file with `tools/build_word.sh <file.docx>`; running the script without arguments rebuilds everything.

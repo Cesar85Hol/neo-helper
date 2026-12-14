@@ -426,3 +426,9 @@
 2. **P4c, Derm Foundation:** TensorFlow, 448 pixel, accesso con il token Hugging Face di Cesar.
 3. Confronto appaiato tra i backbone (bootstrap sulle stesse immagini).
 
+
+## 2026-12-14 — Guida a PanDerm dentro timm, nuova regola per i Word
+- **Guida nuova** [16_panderm_in_timm.md](16_panderm_in_timm.md), Word `M2_P4b_panderm_in_timm.docx`: architettura e pesi sono due cose diverse; usiamo l'architettura di timm con i pesi di PanDerm, non il contrario. Il file degli autori, le tre traduzioni (bias q/v, layer scale, posizioni seno-coseno), il controllo rigoroso, la prova con il loro codice e i test. Ultima sezione: cosa si può fare fuori dalla ricerca (l'architettura è libera, i pesi no; in più valgono i limiti dei dati e le regole sui dispositivi medici).
+- **Nuova regola per i Word** (decisa da Cesar): non si sovrascrive più un Word esistente. Ogni passo di pacchetto e ogni guida ha un file nuovo; `tools/build_word.sh <file.docx>` costruisce solo quello. Scritta in `CLAUDE.md`.
+- **Domanda di Cesar sulla testa:** modelli più complessi della regressione logistica sono previsti in M3.1 (#15, fine-tuning degli ultimi blocchi o LoRA contro il congelato). Una testa non lineare (piccola rete, kNN) non è ancora nel piano.
+- Nota: la pull request #40 risulta ancora aperta su GitHub, non unita.

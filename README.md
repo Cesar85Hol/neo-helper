@@ -41,6 +41,7 @@ The research documentation in `docs/` is written in Italian.
 | [docs/13_dashboard_M2.md](docs/13_dashboard_M2.md) | Milestone 2 dashboard: data, code and tests linked |
 | [docs/14_schede_codice_M2.md](docs/14_schede_codice_M2.md) | Code cards of milestone 2: one plain-language card per code file (Italian, also as Word for NotebookLM) |
 | [docs/15_riassunto_M2_P4.md](docs/15_riassunto_M2_P4.md) | Milestone 2, package 4: frozen-backbone baselines and their results (Italian, also as Word `M2_P4_baseline_congelate.docx`) |
+| [docs/16_panderm_in_timm.md](docs/16_panderm_in_timm.md) | Package 4b in depth: how the PanDerm weights were put into a timm model, and what the licence allows (Italian, also as Word `M2_P4b_panderm_in_timm.docx`) |
 | [docs/dashboard/](docs/dashboard/) | Interactive dashboards in Italian, English and Spanish: `neo_helper_M1.html` (milestone 1 exit) and `neo_helper_M2.html` (milestone 2: data, code and tests linked; facts regenerated from the code) |
 | [docs/annotazione/](docs/annotazione/) | Instructions for annotators (Italian, English, Spanish) |
 | [docs/figures/](docs/figures/) | Decision storyboards |

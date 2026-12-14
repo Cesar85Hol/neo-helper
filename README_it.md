@@ -41,6 +41,7 @@ La documentazione di ricerca in `docs/` è scritta in italiano.
 | [docs/13_dashboard_M2.md](docs/13_dashboard_M2.md) | Dashboard della M2: dati, codice e test collegati |
 | [docs/14_schede_codice_M2.md](docs/14_schede_codice_M2.md) | Schede del codice della M2: una scheda in parole semplici per ogni file di codice (anche in Word per NotebookLM) |
 | [docs/15_riassunto_M2_P4.md](docs/15_riassunto_M2_P4.md) | Milestone 2, pacchetto 4: baseline con backbone congelati e risultati (anche in Word `M2_P4_baseline_congelate.docx`) |
+| [docs/16_panderm_in_timm.md](docs/16_panderm_in_timm.md) | Pacchetto 4b in dettaglio: come i pesi di PanDerm sono stati messi in un modello di timm, e cosa permette la licenza (anche in Word `M2_P4b_panderm_in_timm.docx`) |
 | [docs/dashboard/](docs/dashboard/) | Dashboard interattive in italiano, inglese e spagnolo: `neo_helper_M1.html` (uscita dalla M1) e `neo_helper_M2.html` (M2: dati, codice e test collegati; fatti rigenerati dal codice) |
 | [docs/annotazione/](docs/annotazione/) | Istruzioni per chi annota (italiano, inglese, spagnolo) |
 | [docs/figures/](docs/figures/) | Storyboard delle decisioni |
