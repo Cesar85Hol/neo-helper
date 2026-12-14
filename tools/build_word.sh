@@ -123,3 +123,6 @@ build "M2_P4_baseline_congelate.docx" "Milestone 2, pacchetto 4 — baseline con
 
 build "M2_P4b_panderm_in_timm.docx" "Milestone 2, pacchetto 4b — come abbiamo messo PanDerm dentro timm" \
   docs/16_panderm_in_timm.md
+
+build "M2_P4d_piano_teste.docx" "Milestone 2, pacchetto 4d — oltre la testa lineare (piano)" \
+  docs/17_piano_P4d_teste.md
