@@ -350,11 +350,12 @@ PROBES: dict[str, Probe] = {
             MLPHead,
             # Dropout 0.5 and weight decay 0.1 are fixed: a first scan on two folds
             # showed that weaker regularisation over-fits within a few epochs.
+            # Widened after the first run, where 2048 units and 1e-4 always won.
             {
-                "hidden": (512, 2048),
+                "hidden": (2048, 4096),
                 "input_dropout": (0.2, 0.5),
                 "epochs": (15, 30),
-                "learning_rate": (1e-4, 3e-4),
+                "learning_rate": (3e-5, 1e-4, 3e-4),
                 "dropout": (0.5,),
                 "weight_decay": (0.1,),
             },
@@ -363,19 +364,19 @@ PROBES: dict[str, Probe] = {
             "knn",
             "k nearest neighbours, cosine, weighted votes, balanced classes",
             CosineKNN,
-            {"k": (5, 10, 20, 50, 100, 200), "temperature": (0.03, 0.07, 0.2)},
+            {"k": (20, 50, 100, 200, 500, 1000), "temperature": (0.03, 0.07, 0.2)},
         ),
         Probe(
             "prototypes",
             "one mean vector per class, cosine",
             CosinePrototypes,
-            {"temperature": (0.01, 0.02, 0.05, 0.1, 0.2)},
+            {"temperature": (0.1, 0.2, 0.5, 1.0, 2.0, 5.0)},
         ),
         Probe(
             "svm_rbf",
             "standardise + SVM with RBF kernel, balanced classes",
             SVMHead,
-            {"C": (0.3, 1.0, 3.0, 10.0), "gamma_scale": (0.5, 1.0, 2.0)},
+            {"C": (3.0, 10.0, 30.0, 100.0), "gamma_scale": (0.125, 0.25, 0.5, 1.0)},
             parallel_folds=True,
         ),
         Probe(
@@ -383,7 +384,8 @@ PROBES: dict[str, Probe] = {
             "gradient boosting of trees, balanced classes",
             _boosting,
             # Smaller grid: one fit takes about a minute on 1,024 numbers per image.
-            {"learning_rate": (0.1,), "max_depth": (3, 6), "max_iter": (100, 300)},
+            # Widened downwards after the first run, where the smallest trees won.
+            {"learning_rate": (0.1,), "max_depth": (2, 3, 4), "max_iter": (50, 100, 200)},
         ),
     )
 }
@@ -421,12 +423,16 @@ class TunedProbe:
 
     @property
     def at_edge(self) -> list[str]:
-        """Numeric settings whose best value is the smallest or largest tried."""
+        """Numeric settings whose best value is the smallest or largest tried.
+
+        Only settings with at least three values count: with two, every choice
+        is at an edge and the warning would say nothing.
+        """
         probe = PROBES[self.name]
         return [
             key
             for key, values in probe.grid.items()
-            if len(values) > 1
+            if len(values) > 2
             and all(isinstance(v, int | float) for v in values)
             and self.best[key] in (min(values), max(values))
         ]
