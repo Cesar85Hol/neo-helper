@@ -202,6 +202,18 @@ def test_attentive_head_is_reproducible_with_the_same_seed():
     assert np.allclose(a, b)
 
 
+def test_smaller_attentive_head_learns_with_fewer_numbers_and_several_seeds():
+    array, diagnosis = hidden_signal_tokens()
+    settings = {"queries": 4, "epochs": 60, "learning_rate": 3e-3, "batch_size": 64}
+    full = probes.AttentiveProbe(**settings).fit(array, diagnosis)
+    small = probes.AttentiveProbe(shrink=4, seeds=2, **settings).fit(array, diagnosis)
+    assert len(small.networks_) == 2
+    assert probes.learned_numbers(small) < probes.learned_numbers(full)
+    probabilities = small.predict_proba(array)
+    assert np.allclose(probabilities.sum(axis=1), 1.0, atol=1e-5)
+    assert (small.predict(array) == diagnosis).mean() > 0.9
+
+
 def test_level_three_is_compared_with_levels_one_and_two():
     keys = ["panderm_large", "panderm_large+clsmean"]
     keys += ["panderm_large+tokens", "dinov2_vitl14+tokens"]
@@ -210,6 +222,9 @@ def test_level_three_is_compared_with_levels_one_and_two():
         for head in ("logistic", "logistic_la", "mlp"):
             assert (("panderm_large+tokens", "attentive"), (other, head)) in pairs
     assert (("panderm_large+tokens", "attentive"), ("dinov2_vitl14+tokens", "attentive")) in pairs
+    assert (("panderm_large+tokens", "attentive_reg"), ("panderm_large", "logistic_la")) in pairs
+    second, first = ("panderm_large+tokens", "attentive_reg"), ("panderm_large+tokens", "attentive")
+    assert (second, first) in pairs
 
 
 def test_vector_heads_and_token_heads_are_not_mixed():

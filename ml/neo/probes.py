@@ -371,16 +371,20 @@ class _EfficientProbe(torch.nn.Module):
     by its own block of the value matrix ``W_V``. The ``M`` blocks side by side
     form one image vector, read by a linear classifier. There are no key or
     query projections: this is what makes the probe light.
+
+    ``shrink`` makes the image vector smaller than the tokens (size / shrink),
+    as in the lightest variant of the paper: fewer numbers to learn.
     """
 
-    def __init__(self, size: int, queries: int, classes: int, dropout: float):
+    def __init__(self, size: int, queries: int, classes: int, dropout: float, shrink: int = 1):
         super().__init__()
-        if size % queries:
-            raise ValueError(f"The vector size {size} must be divisible by {queries} queries.")
+        output = size // shrink
+        if output % queries:
+            raise ValueError(f"The image vector ({output}) must be divisible by {queries} queries.")
         self.queries = torch.nn.Parameter(torch.randn(queries, size) / size**0.5)
-        self.values = torch.nn.Linear(size, size)
+        self.values = torch.nn.Linear(size, output)
         self.dropout = torch.nn.Dropout(dropout)
-        self.classifier = torch.nn.Linear(size, classes)
+        self.classifier = torch.nn.Linear(output, classes)
 
     def attention(self, tokens: torch.Tensor) -> torch.Tensor:
         """Weights of each query over the tokens: images x queries x tokens, rows sum to 1."""
@@ -390,8 +394,9 @@ class _EfficientProbe(torch.nn.Module):
         images, _, size = tokens.shape
         queries = len(self.queries)
         pooled = self.attention(tokens) @ tokens  # images x queries x size
-        blocks = self.values.weight.view(queries, size // queries, size)
-        vector = torch.einsum("bmd,mkd->bmk", pooled, blocks).reshape(images, size)
+        output = self.values.out_features
+        blocks = self.values.weight.view(queries, output // queries, size)
+        vector = torch.einsum("bmd,mkd->bmk", pooled, blocks).reshape(images, output)
         return self.classifier(self.dropout(vector + self.values.bias))
 
 
@@ -401,6 +406,8 @@ class AttentiveProbe(ClassifierMixin, BaseEstimator):
     Each token channel is first standardised with the mean and spread of the
     training tokens. Training: AdamW, cosine learning rate, class-weighted
     cross-entropy, mini-batches of 256, on the device of the tokens.
+    ``seeds`` probes are trained from different starting points and their
+    probabilities are averaged.
     Input: a ``TokenSet`` (or an array images x tokens x size, for tests).
     """
 
@@ -412,8 +419,12 @@ class AttentiveProbe(ClassifierMixin, BaseEstimator):
         epochs: int = 20,
         learning_rate: float = 3e-4,
         batch_size: int = 256,
+        shrink: int = 1,
+        seeds: int = 1,
         seed: int = DEFAULT_SEED,
     ):
+        self.shrink = shrink
+        self.seeds = seeds
         self.queries = queries
         self.dropout = dropout
         self.weight_decay = weight_decay
@@ -446,26 +457,31 @@ class AttentiveProbe(ClassifierMixin, BaseEstimator):
         loss_function = torch.nn.CrossEntropyLoss(
             weight=torch.tensor(weights, dtype=torch.float32, device=device)
         )
-        torch.manual_seed(self.seed)
-        network = _EfficientProbe(
-            tokens.shape[2], self.queries, len(self.classes_), self.dropout
-        ).to(device)
-        optimiser = torch.optim.AdamW(
-            network.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay
-        )
-        steps = self.epochs * -(-len(tokens) // self.batch_size)
-        schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimiser, max(steps, 1))
-        network.train()
-        for _ in range(self.epochs):
-            order = generator.permutation(len(tokens))
-            for start in range(0, len(tokens), self.batch_size):
-                batch = order[start : start + self.batch_size]
-                optimiser.zero_grad()
-                scores = network(self._standardise(tokens.batch(batch)))
-                loss_function(scores, y[torch.as_tensor(batch, device=device)]).backward()
-                optimiser.step()
-                schedule.step()
-        self.network_ = network.eval()
+        self.networks_ = []
+        for offset in range(self.seeds):
+            if offset:
+                generator = np.random.default_rng(self.seed + offset)
+            torch.manual_seed(self.seed + offset)
+            network = _EfficientProbe(
+                tokens.shape[2], self.queries, len(self.classes_), self.dropout, self.shrink
+            ).to(device)
+            optimiser = torch.optim.AdamW(
+                network.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay
+            )
+            steps = self.epochs * -(-len(tokens) // self.batch_size)
+            schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimiser, max(steps, 1))
+            network.train()
+            for _ in range(self.epochs):
+                order = generator.permutation(len(tokens))
+                for start in range(0, len(tokens), self.batch_size):
+                    batch = order[start : start + self.batch_size]
+                    optimiser.zero_grad()
+                    scores = network(self._standardise(tokens.batch(batch)))
+                    loss_function(scores, y[torch.as_tensor(batch, device=device)]).backward()
+                    optimiser.step()
+                    schedule.step()
+            self.networks_.append(network.eval())
+        self.network_ = self.networks_[0]  # its attention maps are the ones shown
         return self
 
     def _scores(self, tokens, what: str) -> np.ndarray:
@@ -478,7 +494,8 @@ class AttentiveProbe(ClassifierMixin, BaseEstimator):
                 if what == "attention":
                     outputs.append(self.network_.attention(x).cpu().numpy())
                 else:
-                    outputs.append(torch.softmax(self.network_(x), dim=1).cpu().numpy())
+                    shares = [torch.softmax(n(x), dim=1) for n in self.networks_]
+                    outputs.append(torch.stack(shares).mean(dim=0).cpu().numpy())
         return np.concatenate(outputs)
 
     def predict_proba(self, tokens):
@@ -588,12 +605,29 @@ PROBES: dict[str, Probe] = {
                 "weight_decay": (0.1,),
             },
         ),
+        Probe(
+            "attentive_reg",
+            "attentive probe, second round: smaller image vector, more dropout, 3 seeds",
+            AttentiveProbe,
+            # After the first round: the number of queries mattered little, and
+            # the probe over-fitted when it trained too long (1.1 million numbers
+            # on 7,000 images). Here the training length is scanned at the best
+            # learning rate, with fewer numbers (shrink 8) and more dropout.
+            {
+                "queries": (16,),
+                "shrink": (1, 8),
+                "dropout": (0.3, 0.6),
+                "epochs": (15, 30, 60),
+                "learning_rate": (1e-4,),
+                "weight_decay": (0.1,),
+            },
+        ),
     )
 }
 # Heads that read all the tokens (a TokenSet) instead of one vector per image.
-TOKEN_HEADS = {"attentive"}
+TOKEN_HEADS = {"attentive", "attentive_reg"}
 # Settings used only for the final model, not during the search (to keep it affordable).
-FINAL_EXTRAS = {"mlp": {"seeds": 3}}
+FINAL_EXTRAS = {"mlp": {"seeds": 3}, "attentive_reg": {"seeds": 3}}
 
 
 def get_probe(name: str) -> Probe:

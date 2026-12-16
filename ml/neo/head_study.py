@@ -242,10 +242,12 @@ def pairs_to_compare(keys: list[str], heads: list[str]) -> list[tuple]:
         if not key.endswith(tokens):
             continue
         base = key[: -len(tokens)]
-        for other in (base, base + FEATURES["clsmean"]):
-            if other in keys:
-                for head in TOKEN_REFERENCES:
-                    pairs.append(((key, "attentive"), (other, head)))
+        for token_head in sorted(probes.TOKEN_HEADS):
+            for other in (base, base + FEATURES["clsmean"]):
+                if other in keys:
+                    for head in TOKEN_REFERENCES:
+                        pairs.append(((key, token_head), (other, head)))
+        pairs.append(((key, "attentive_reg"), (key, "attentive")))  # second round vs first
     return pairs
 
 
