@@ -15,6 +15,7 @@ training, because a model expects the colours it was trained with.
 
 from __future__ import annotations
 
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +32,16 @@ from neo import panderm, paths
 from neo.data.sources import SOURCES
 
 INPUT_SIZE = 224
+
+
+def print_progress(done: int, total: int, began: float) -> None:
+    """One line such as ``  [ 42%] 4200 / 10015 images, about 3 min left``."""
+    elapsed = time.perf_counter() - began
+    left = elapsed / done * (total - done) if done else 0.0
+    print(
+        f"  [{100 * done / total:3.0f}%] {done} / {total} images, about {left / 60:.0f} min left",
+        flush=True,
+    )
 
 
 @dataclass(frozen=True)
@@ -183,13 +194,14 @@ def embed_images(
 
     model = model.to(device)
     chunks = []
+    began = time.perf_counter()
     with ThreadPoolExecutor(8) as pool, torch.inference_mode():
         for start in range(0, len(files), batch_size):
             batch = torch.stack(list(pool.map(load, files[start : start + batch_size])))
             chunks.append(model(batch.to(device)).float().cpu())
             done = min(start + batch_size, len(files))
             if progress and (done % (batch_size * 20) == 0 or done == len(files)):
-                print(f"  {done} / {len(files)} images", flush=True)
+                print_progress(done, len(files), began)
     return torch.cat(chunks).numpy()
 
 
@@ -272,6 +284,7 @@ def embed_tokens(
     model = model.to(device)
     store = None
     summaries = []
+    began = time.perf_counter()
     with ThreadPoolExecutor(8) as pool, torch.inference_mode():
         for start in range(0, len(files), batch_size):
             batch = torch.stack(list(pool.map(load, files[start : start + batch_size])))
@@ -287,7 +300,7 @@ def embed_tokens(
                 store[start : start + len(batch)] = tokens.half().cpu().numpy()
             done = min(start + batch_size, len(files))
             if progress and (done % (batch_size * 20) == 0 or done == len(files)):
-                print(f"  {done} / {len(files)} images", flush=True)
+                print_progress(done, len(files), began)
     if store is not None:
         store.flush()
     return torch.cat(summaries).numpy()

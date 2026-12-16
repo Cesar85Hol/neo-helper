@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import itertools
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -448,8 +449,12 @@ def tune(
     lesions: np.ndarray,
     folds: int = DEFAULT_FOLDS,
     seed: int = DEFAULT_SEED,
+    progress: Callable[[int, int], None] | None = None,
 ) -> TunedProbe:
-    """Choose the settings of one head by cross-validation by lesion, then train on everything."""
+    """Choose the settings of one head by cross-validation by lesion, then train on everything.
+
+    ``progress(done, total)`` is called after each setting tried (for a progress line).
+    """
     probe = get_probe(name)
     splitter = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=seed)
     fold_rows = list(splitter.split(vectors, diagnosis, groups=lesions))
@@ -460,7 +465,8 @@ def tune(
         return balanced_log_loss(diagnosis[held_out], probabilities, model.classes_)
 
     rows = []
-    for settings in probe.settings():
+    grid = probe.settings()
+    for number, settings in enumerate(grid, start=1):
         if probe.parallel_folds:
             losses = Parallel(n_jobs=folds)(
                 delayed(fold_loss)(settings, train, held_out) for train, held_out in fold_rows
@@ -468,6 +474,8 @@ def tune(
         else:
             losses = [fold_loss(settings, train, held_out) for train, held_out in fold_rows]
         rows.append({**settings, "balanced_log_loss": np.mean(losses), "std": np.std(losses)})
+        if progress is not None:
+            progress(number, len(grid))
     search = pd.DataFrame(rows)
     best_row = search.loc[search["balanced_log_loss"].idxmin()]
     best = {key: _plain(best_row[key]) for key in probe.grid}

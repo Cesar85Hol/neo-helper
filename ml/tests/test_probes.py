@@ -134,3 +134,23 @@ def test_saved_predictions_are_compared_on_the_same_images(monkeypatch, tmp_path
     rows = pd.DataFrame(head_study.paired_rows(frame, "fake", 20, pairs))
     assert set(rows["subgroup"]) == set(head_study.PAIRED_SUBGROUPS)
     assert {"difference", "low", "high", "share_a_better"} <= set(rows.columns)
+
+
+def test_level_two_is_compared_with_level_one_and_across_backbones():
+    keys = ["dinov2_vitl14", "dinov2_vitl14+clsmean", "panderm_large", "panderm_large+clsmean"]
+    pairs = head_study.pairs_to_compare(keys, ["logistic", "mlp"])
+    assert (("panderm_large+clsmean", "mlp"), ("panderm_large", "mlp")) in pairs
+    assert (("panderm_large+clsmean", "mlp"), ("dinov2_vitl14+clsmean", "mlp")) in pairs
+    # a backbone is never compared with another one reading different features
+    assert (("panderm_large", "mlp"), ("dinov2_vitl14+clsmean", "mlp")) not in pairs
+    assert (("panderm_large+clsmean", "mlp"), ("dinov2_vitl14", "mlp")) not in pairs
+
+
+def test_tuning_reports_its_progress():
+    vectors, diagnosis, lesions = separable_vectors(per_class=20)
+    seen = []
+    probes.tune(
+        "prototypes", vectors, diagnosis, lesions, folds=3, progress=lambda *a: seen.append(a)
+    )
+    total = len(probes.PROBES["prototypes"].settings())
+    assert seen == [(n, total) for n in range(1, total + 1)]

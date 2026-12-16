@@ -3,6 +3,14 @@
     neo-heads ham10000                                   # every backbone and head
     neo-heads ham10000 --backbones panderm_large --heads logistic,mlp,knn
     neo-heads ham10000 --compare-only                    # only redo the paired comparisons
+    neo-heads ham10000 --features clsmean --backbones panderm_large   # level 2
+
+What the head reads (``--features``):
+
+- ``cls`` (level 1): the class token, the same vector as the baselines;
+- ``clsmean`` (level 2): class token and mean of the patch tokens side by side,
+  as in the linear evaluation of DINOv2 (``neo-data tokens``). These rows are
+  labelled ``<backbone>+clsmean`` in the tables.
 
 For each backbone and head:
 
@@ -39,6 +47,7 @@ from neo.baseline import RESULTS_DIR, load_parts, subgroups, tracking_uri
 EXPERIMENT = "p4d-heads"
 REFERENCE_HEAD = "logistic"
 REFERENCE_BACKBONE = "panderm_large"
+FEATURES = {"cls": "", "clsmean": "+clsmean"}  # suffix of the backbone label in the tables
 PAIRED_SUBGROUPS = ("all", "histology_only")
 
 
@@ -48,12 +57,29 @@ def predictions_file(source: str, key: str, head: str) -> Path:
     return folder / f"{source}_{key}_{head}_validation.csv"
 
 
+def _progress_line(label: str, head: str, job: int, jobs: int, began: float):
+    """Print ``[ 37%] panderm_large + mlp: setting 5/24, about 12 min left`` after each setting."""
+
+    def report(done: int, total: int) -> None:
+        share = (job + done / total) / jobs
+        elapsed = time.perf_counter() - began
+        left = elapsed / share * (1 - share) if share else 0.0
+        print(
+            f"  [{100 * share:3.0f}%] {label} + {head}: setting {done}/{total}, "
+            f"about {left / 60:.0f} min left",
+            flush=True,
+        )
+
+    return report
+
+
 def run_one(
     key: str,
     head: str,
     vectors: np.ndarray,
     frame: pd.DataFrame,
     rounds: int = metrics.DEFAULT_BOOTSTRAP,
+    progress=None,
 ) -> dict:
     """Tune, train and measure one head on one backbone's vectors."""
     train = (frame["split"] == "train").to_numpy()
@@ -65,6 +91,7 @@ def run_one(
         vectors[train],
         frame.loc[train, "diagnosis"].to_numpy(),
         frame.loc[train, "lesion_id"].to_numpy(),
+        progress=progress,
     )
     seen = frame.loc[valid].reset_index(drop=True)
     start = time.perf_counter()
@@ -175,16 +202,30 @@ def paired_rows(frame: pd.DataFrame, source: str, rounds: int, pairs: list[tuple
 
 
 def pairs_to_compare(keys: list[str], heads: list[str]) -> list[tuple]:
-    """Each head against the logistic regression; each backbone against PanDerm."""
+    """The comparisons that matter, among backbone labels such as ``dinov2_vitl14+clsmean``.
+
+    - each head against the logistic regression on the same vectors;
+    - each backbone against PanDerm, with the same head and the same features;
+    - class token + patch mean against the class token alone (level 2 vs level 1).
+    """
     pairs = []
     for key in keys:
         for head in heads:
             if head != REFERENCE_HEAD:
                 pairs.append(((key, head), (key, REFERENCE_HEAD)))
-    for head in heads:
-        for key in keys:
-            if key != REFERENCE_BACKBONE:
-                pairs.append(((REFERENCE_BACKBONE, head), (key, head)))
+    for suffix in FEATURES.values():
+        reference = REFERENCE_BACKBONE + suffix
+        if reference not in keys:
+            continue
+        for head in heads:
+            for key in keys:
+                if key != reference and key.endswith(suffix) and (suffix or "+" not in key):
+                    pairs.append(((reference, head), (key, head)))
+    for key in keys:
+        for suffix in FEATURES.values():
+            if suffix and key.endswith(suffix) and key[: -len(suffix)] in keys:
+                for head in heads:
+                    pairs.append(((key, head), (key[: -len(suffix)], head)))
     return pairs
 
 
@@ -237,6 +278,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--heads", help=f"Comma-separated heads (default: {','.join(probes.PROBES)})."
     )
+    parser.add_argument(
+        "--features", choices=sorted(FEATURES), default="cls", help="What the head reads."
+    )
     parser.add_argument("--bootstrap", type=int, default=metrics.DEFAULT_BOOTSTRAP)
     parser.add_argument(
         "--compare-only", action="store_true", help="Only redo the paired comparisons."
@@ -259,13 +303,21 @@ def main(argv: list[str] | None = None) -> int:
             f"{int((frame['split'] == 'val').sum())} validation (test not used)"
         )
         metric_table, settings_table, done = [], [], set()
-        for key in keys:
-            vectors = backbones.cached_vectors(key, frame.drop(columns=["split"]), args.dataset)
-            for head in heads:
-                print(f"{key} + {head}: choosing settings, training, measuring...", flush=True)
-                outcome = run_one(key, head, vectors, frame, args.bootstrap)
+        jobs, began = len(keys) * len(heads), time.perf_counter()
+        for number, key in enumerate(keys):
+            images = frame.drop(columns=["split"])
+            if args.features == "cls":
+                vectors = backbones.cached_vectors(key, images, args.dataset)
+            else:
+                vectors = backbones.cached_tokens(key, images, args.dataset, progress=True)
+            label = key + FEATURES[args.features]
+            for offset, head in enumerate(heads):
+                job = number * len(heads) + offset
+                print(f"{label} + {head}: choosing settings, training, measuring...", flush=True)
+                reporter = _progress_line(label, head, job, jobs, began)
+                outcome = run_one(label, head, vectors, frame, args.bootstrap, reporter)
                 outcome["predictions"].to_csv(
-                    predictions_file(args.dataset, key, head), index=False
+                    predictions_file(args.dataset, label, head), index=False
                 )
                 row = settings_row(outcome)
                 overall = outcome["results"]["all"]["metrics"]
@@ -282,7 +334,7 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"  MLflow run: {log_to_mlflow(outcome, args.dataset, args.bootstrap)}")
                 metric_table.extend(metric_rows(outcome))
                 settings_table.append(row)
-                done.add((key, head))
+                done.add((label, head))
         _merge(
             RESULTS_DIR / f"heads_{args.dataset}_validation.csv",
             pd.DataFrame(metric_table).round(4),
@@ -293,7 +345,7 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     print("Paired comparisons (same images, paired bootstrap by lesion)...", flush=True)
-    all_keys = sorted(backbones.BACKBONES)
+    all_keys = sorted(key + suffix for key in backbones.BACKBONES for suffix in FEATURES.values())
     pairs = pairs_to_compare(all_keys, list(probes.PROBES))
     paired = pd.DataFrame(paired_rows(frame, args.dataset, args.bootstrap, pairs)).round(4)
     table = RESULTS_DIR / f"heads_{args.dataset}_paired.csv"
