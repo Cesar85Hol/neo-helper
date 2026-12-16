@@ -126,3 +126,9 @@ build "M2_P4b_panderm_in_timm.docx" "Milestone 2, pacchetto 4b — come abbiamo 
 
 build "M2_P4d_piano_teste.docx" "Milestone 2, pacchetto 4d — oltre la testa lineare (piano)" \
   docs/17_piano_P4d_teste.md
+
+build "M2_P4d_teste_risultati.docx" "Milestone 2, pacchetto 4d — oltre la testa lineare (risultati)" \
+  docs/18_riassunto_M2_P4d.md
+
+build "M2_P4d_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P4d)" \
+  docs/14_schede_codice_M2.md

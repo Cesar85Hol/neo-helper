@@ -434,3 +434,32 @@
 - **Letteratura per P4d** (schede in `docs/papers/`): Psomas 2026 (ICLR, *attentive probing*): per i modelli pre-addestrati con masked image modelling, come PanDerm, la testa lineare sul token di classe sottovaluta il backbone, una testa ad attenzione sui tasselli recupera da 2 a 17 punti su ImageNet, DINOv2 meno di 1. Yuceyalcin 2026 (benchmark di 10 foundation model in dermoscopia): la MLP è quasi sempre la testa migliore; PanDerm Large va malissimo e gli autori pensano a un checkpoint difettoso, ma noi abbiamo verificato che il checkpoint, caricato bene, è il migliore dei nostri quattro: probabile problema di caricamento nel loro lavoro ⚠️.
 - **Piano P4d** in [17_piano_P4d_teste.md](17_piano_P4d_teste.md): tre livelli (teste sul vettore salvato; token di classe + media dei tasselli; testa ad attenzione sui tasselli), regole uguali per tutte le teste, confronto appaiato. Roadmap aggiornata, issue #14 con il piano di P4d, commento su #15.
 - PR #40 (P4b) unita da Cesar; questa guida era arrivata dopo l'unione ed è passata sul nuovo ramo `m2-p4d-heads`.
+
+## 2026-12-15/16 — P4d: oltre la testa lineare
+- **Codice nuovo:**
+  - `ml/neo/probes.py` contiene nove teste: logistica, logit adjustment, MLP, kNN, prototipi, SVM, boosting e due teste ad attenzione. Le impostazioni si scelgono con 5 fold per lesione sulla log-loss bilanciata, con al massimo 24 combinazioni per testa.
+  - `ml/neo/head_study.py` è il comando `neo-heads`, con tre livelli scelti da `--features`. Fa i confronti appaiati sulle stesse immagini con `metrics.paired_difference`.
+  - `neo-data tokens` salva il token di classe con la media dei tasselli e, su richiesta, tutti i tasselli: 4,0 GB per PanDerm e 5,3 GB per DINOv2, con il permesso di Cesar.
+- **Nuova regola di Cesar:** ogni calcolo lungo stampa nel terminale una riga di avanzamento con la percentuale. I lavori lunghi girano nel pannello Terminale dell'app, con `caffeinate`. All'inizio Cesar non vedeva l'avanzamento di P4d-2, perché non gli avevo indicato la scheda giusta.
+- **Livello 1 (token di classe):** logistica, logit adjustment e MLP sono alla pari, con PanDerm a 0,78–0,79 di accuratezza bilanciata. MLP contro logistica: +0,008 [−0,018; +0,040].
+  - La SVM ha la migliore AUC di malignità su PanDerm (0,938).
+  - kNN, prototipi e boosting sono sotto.
+  - Il logit adjustment aiuta DINOv2 e ViT-B, e dà le probabilità più oneste.
+  - Due prove di regolazione: la MLP andava in sovradattamento, ed è passata a dropout più forte e input dropout. Le griglie sono state allargate una volta.
+- **Livello 2 (token di classe + media):** aiuta DINOv2 (logistica +0,040, avanti nel 97%), non PanDerm.
+- **Livello 3 (testa ad attenzione, Psomas 2026):**
+  - Primo giro: DINOv2 sale a 0,766 (+0,085 sulla logistica). PanDerm resta a 0,795, con +0,01 di AUC di malignità.
+  - Ho visto che conta soprattutto la durata dell'addestramento: la testa va in sovradattamento.
+  - Secondo giro (`attentive_reg`), deciso con Cesar: più dropout, epoche scelte, 3 semi. PanDerm arriva a **0,828** [0,789; 0,865], +0,043 su logit adjustment (avanti nel 98,9%). Le probabilità però sono meno oneste: log-loss bilanciata 0,638 contro 0,598.
+  - Il secondo giro è stato deciso dopo aver visto la validazione: il risultato è da confermare su dati mai toccati.
+- **Limiti annotati:** impostazioni al bordo della griglia per il gamma della SVM, per il boosting e per le epoche di DINOv2. Il sottogruppo "solo istologia" è instabile. TabPFN-2.5 e "ultimi 4 blocchi" non sono stati provati.
+- **Documenti:** riassunto [18_riassunto_M2_P4d.md](18_riassunto_M2_P4d.md), con due Word nuovi:
+  - `M2_P4d_teste_risultati.docx`;
+  - `M2_P4d_schede_del_codice.docx`, con le schede di `probes` e `head_study`.
+
+  Dashboard rigenerata: nuovo passo nel flusso, moduli e test nelle tre lingue, storia, decisioni e punti aperti. 118 test superati.
+
+### Prossimi passi
+1. Cesar legge e unisce la pull request di P4d.
+2. **P4c, Derm Foundation**, con tutte le teste già pronte.
+3. TabPFN-2.5: prima la licenza, poi il permesso per il download.
