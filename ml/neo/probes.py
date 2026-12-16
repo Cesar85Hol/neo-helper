@@ -10,12 +10,17 @@ the same code chooses its settings and measures it (``neo/head_study.py``).
     prototypes    one mean vector per class, cosine similarity
     svm_rbf       support vector machine with a curved (RBF) boundary
     boosting      gradient boosting of small trees
+    attentive     attentive probe on all the tokens of a vision transformer (level 3)
 
 Settings are chosen by cross-validation *inside the training part only*,
 with folds by lesion, by the lowest *balanced log-loss*: the log-loss of each
 class averaged with equal weight, so rare classes count as much as nevi, and
 a head is rewarded both for the right answer and for honest probabilities.
 Every head gets at most ``MAX_SETTINGS`` combinations of settings.
+
+The attentive head does not read one vector per image but every token
+(class token and patch tokens). Its input is a ``TokenSet``: the tokens of all
+images kept once in memory, which can be indexed like an array.
 """
 
 from __future__ import annotations
@@ -37,6 +42,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
+from neo import device as devices
 from neo.heads import DEFAULT_CS, DEFAULT_FOLDS, DEFAULT_SEED, MAX_ITERATIONS
 
 MAX_SETTINGS = 24  # the same budget for every head
@@ -309,6 +315,186 @@ def _boosting(learning_rate: float, max_depth: int | None, max_iter: int, seed=D
     )
 
 
+class TokenSet:
+    """The tokens of many images (images x tokens x size), kept once in memory.
+
+    Selecting images (``tokens[rows]``, with positions or a true/false mask)
+    gives another ``TokenSet`` that points to the same memory, so the folds of
+    the cross-validation cost no copies. The tokens sit on the GPU when there is
+    one (Apple ``mps`` or CUDA), in float16, and become float32 one batch at a time.
+    """
+
+    def __init__(self, tokens: torch.Tensor, rows: np.ndarray | None = None):
+        self.tokens = tokens
+        self.rows = np.arange(len(tokens)) if rows is None else np.asarray(rows)
+
+    @classmethod
+    def from_array(cls, array: np.ndarray, device: torch.device | str = "auto") -> TokenSet:
+        """Copy an array (also a file opened with ``mmap``) to the device in pieces."""
+        if isinstance(device, str):
+            device = devices.select_device(device)
+        tokens = torch.empty(array.shape, dtype=torch.float16, device=device)
+        for start in range(0, len(array), 512):
+            piece = np.array(array[start : start + 512], dtype=np.float16)  # a writable copy
+            tokens[start : start + len(piece)] = torch.from_numpy(piece).to(device)
+        return cls(tokens)
+
+    def __len__(self) -> int:
+        return len(self.rows)
+
+    @property
+    def shape(self) -> tuple[int, ...]:
+        return (len(self.rows), *self.tokens.shape[1:])
+
+    @property
+    def device(self) -> torch.device:
+        return self.tokens.device
+
+    def __getitem__(self, index) -> TokenSet:
+        index = np.asarray(index)
+        if index.dtype == bool:
+            index = np.flatnonzero(index)
+        return TokenSet(self.tokens, self.rows[index])
+
+    def batch(self, positions: np.ndarray) -> torch.Tensor:
+        """Images at these positions (of this set), as float32 on the device."""
+        rows = torch.as_tensor(self.rows[positions], device=self.device)
+        return self.tokens.index_select(0, rows).float()
+
+
+class _EfficientProbe(torch.nn.Module):
+    """Multi-query cross-attention of Efficient Probing (Psomas et al., ICLR 2026).
+
+    ``M`` learned query vectors live in the same space as the tokens. Query
+    ``j`` gives each token the weight ``softmax over tokens of (token . u_j)``,
+    so it chooses where to look; the weighted mean of the tokens is projected
+    by its own block of the value matrix ``W_V``. The ``M`` blocks side by side
+    form one image vector, read by a linear classifier. There are no key or
+    query projections: this is what makes the probe light.
+    """
+
+    def __init__(self, size: int, queries: int, classes: int, dropout: float):
+        super().__init__()
+        if size % queries:
+            raise ValueError(f"The vector size {size} must be divisible by {queries} queries.")
+        self.queries = torch.nn.Parameter(torch.randn(queries, size) / size**0.5)
+        self.values = torch.nn.Linear(size, size)
+        self.dropout = torch.nn.Dropout(dropout)
+        self.classifier = torch.nn.Linear(size, classes)
+
+    def attention(self, tokens: torch.Tensor) -> torch.Tensor:
+        """Weights of each query over the tokens: images x queries x tokens, rows sum to 1."""
+        return (tokens @ self.queries.T).softmax(dim=1).transpose(1, 2)
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        images, _, size = tokens.shape
+        queries = len(self.queries)
+        pooled = self.attention(tokens) @ tokens  # images x queries x size
+        blocks = self.values.weight.view(queries, size // queries, size)
+        vector = torch.einsum("bmd,mkd->bmk", pooled, blocks).reshape(images, size)
+        return self.classifier(self.dropout(vector + self.values.bias))
+
+
+class AttentiveProbe(ClassifierMixin, BaseEstimator):
+    """Attentive probe on all the tokens of an image (package P4d, level 3).
+
+    Each token channel is first standardised with the mean and spread of the
+    training tokens. Training: AdamW, cosine learning rate, class-weighted
+    cross-entropy, mini-batches of 256, on the device of the tokens.
+    Input: a ``TokenSet`` (or an array images x tokens x size, for tests).
+    """
+
+    def __init__(
+        self,
+        queries: int = 16,
+        dropout: float = 0.3,
+        weight_decay: float = 0.1,
+        epochs: int = 20,
+        learning_rate: float = 3e-4,
+        batch_size: int = 256,
+        seed: int = DEFAULT_SEED,
+    ):
+        self.queries = queries
+        self.dropout = dropout
+        self.weight_decay = weight_decay
+        self.epochs = epochs
+        self.learning_rate = learning_rate
+        self.batch_size = batch_size
+        self.seed = seed
+
+    @staticmethod
+    def _as_tokens(tokens) -> TokenSet:
+        if isinstance(tokens, TokenSet):
+            return tokens
+        return TokenSet(torch.as_tensor(np.asarray(tokens), dtype=torch.float16))
+
+    def _standardise(self, x: torch.Tensor) -> torch.Tensor:
+        return (x - self.mean_) / self.scale_
+
+    def fit(self, tokens, diagnosis):
+        tokens = self._as_tokens(tokens)
+        device = tokens.device
+        self.classes_ = np.unique(diagnosis)
+        generator = np.random.default_rng(self.seed)
+        sample = np.sort(generator.choice(len(tokens), min(len(tokens), 500), replace=False))
+        x = tokens.batch(sample)
+        self.mean_ = x.mean(dim=(0, 1))
+        self.scale_ = x.std(dim=(0, 1)).clamp_min(1e-6)
+        del x
+        y = torch.as_tensor(np.searchsorted(self.classes_, diagnosis), device=device)
+        weights = class_balance_weights(diagnosis, self.classes_)
+        loss_function = torch.nn.CrossEntropyLoss(
+            weight=torch.tensor(weights, dtype=torch.float32, device=device)
+        )
+        torch.manual_seed(self.seed)
+        network = _EfficientProbe(
+            tokens.shape[2], self.queries, len(self.classes_), self.dropout
+        ).to(device)
+        optimiser = torch.optim.AdamW(
+            network.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay
+        )
+        steps = self.epochs * -(-len(tokens) // self.batch_size)
+        schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimiser, max(steps, 1))
+        network.train()
+        for _ in range(self.epochs):
+            order = generator.permutation(len(tokens))
+            for start in range(0, len(tokens), self.batch_size):
+                batch = order[start : start + self.batch_size]
+                optimiser.zero_grad()
+                scores = network(self._standardise(tokens.batch(batch)))
+                loss_function(scores, y[torch.as_tensor(batch, device=device)]).backward()
+                optimiser.step()
+                schedule.step()
+        self.network_ = network.eval()
+        return self
+
+    def _scores(self, tokens, what: str) -> np.ndarray:
+        tokens = self._as_tokens(tokens)
+        outputs = []
+        with torch.inference_mode():
+            for start in range(0, len(tokens), self.batch_size):
+                positions = np.arange(start, min(start + self.batch_size, len(tokens)))
+                x = self._standardise(tokens.batch(positions))
+                if what == "attention":
+                    outputs.append(self.network_.attention(x).cpu().numpy())
+                else:
+                    outputs.append(torch.softmax(self.network_(x), dim=1).cpu().numpy())
+        return np.concatenate(outputs)
+
+    def predict_proba(self, tokens):
+        return self._scores(tokens, "probabilities")
+
+    def attention(self, tokens) -> np.ndarray:
+        """Where each query looks: images x queries x tokens (for the maps of M4)."""
+        return self._scores(tokens, "attention")
+
+    def predict(self, tokens):
+        return self.classes_[self.predict_proba(tokens).argmax(axis=1)]
+
+    def learned_numbers(self) -> int:
+        return int(sum(p.numel() for p in self.network_.parameters()))
+
+
 @dataclass(frozen=True)
 class Probe:
     """One head and the settings tried for it."""
@@ -388,8 +574,24 @@ PROBES: dict[str, Probe] = {
             # Widened downwards after the first run, where the smallest trees won.
             {"learning_rate": (0.1,), "max_depth": (2, 3, 4), "max_iter": (50, 100, 200)},
         ),
+        Probe(
+            "attentive",
+            "Efficient Probing: learned queries choose the tokens, then a linear layer",
+            AttentiveProbe,
+            # Dropout and weight decay fixed, as for the MLP; the paper finds that
+            # the probe converges within about 10 epochs.
+            {
+                "queries": (4, 16, 64),
+                "learning_rate": (1e-4, 3e-4, 1e-3),
+                "epochs": (10, 30),
+                "dropout": (0.3,),
+                "weight_decay": (0.1,),
+            },
+        ),
     )
 }
+# Heads that read all the tokens (a TokenSet) instead of one vector per image.
+TOKEN_HEADS = {"attentive"}
 # Settings used only for the final model, not during the search (to keep it affordable).
 FINAL_EXTRAS = {"mlp": {"seeds": 3}}
 
@@ -449,11 +651,13 @@ def tune(
     lesions: np.ndarray,
     folds: int = DEFAULT_FOLDS,
     seed: int = DEFAULT_SEED,
-    progress: Callable[[int, int], None] | None = None,
+    progress: Callable[[int, int, int, int], None] | None = None,
 ) -> TunedProbe:
     """Choose the settings of one head by cross-validation by lesion, then train on everything.
 
-    ``progress(done, total)`` is called after each setting tried (for a progress line).
+    ``progress(setting, settings, fold, folds)`` is called after each fold of each
+    setting tried (for a progress line); heads that fit their folds in parallel
+    report once per setting, with ``fold == folds``.
     """
     probe = get_probe(name)
     splitter = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=seed)
@@ -471,11 +675,15 @@ def tune(
             losses = Parallel(n_jobs=folds)(
                 delayed(fold_loss)(settings, train, held_out) for train, held_out in fold_rows
             )
+            if progress is not None:
+                progress(number, len(grid), folds, folds)
         else:
-            losses = [fold_loss(settings, train, held_out) for train, held_out in fold_rows]
+            losses = []
+            for fold, (train, held_out) in enumerate(fold_rows, start=1):
+                losses.append(fold_loss(settings, train, held_out))
+                if progress is not None:
+                    progress(number, len(grid), fold, folds)
         rows.append({**settings, "balanced_log_loss": np.mean(losses), "std": np.std(losses)})
-        if progress is not None:
-            progress(number, len(grid))
     search = pd.DataFrame(rows)
     best_row = search.loc[search["balanced_log_loss"].idxmin()]
     best = {key: _plain(best_row[key]) for key in probe.grid}

@@ -12,7 +12,7 @@ from tests.test_baseline import CLASSES, fake_frame, separable_vectors
 QUICK = {"mlp": {"hidden": 64, "epochs": 100, "learning_rate": 1e-3}}
 
 
-@pytest.mark.parametrize("name", sorted(probes.PROBES))
+@pytest.mark.parametrize("name", sorted(set(probes.PROBES) - probes.TOKEN_HEADS))
 def test_every_head_gives_probabilities_and_learns(name):
     vectors, diagnosis, _ = separable_vectors(per_class=30)
     probe = probes.PROBES[name]
@@ -153,4 +153,67 @@ def test_tuning_reports_its_progress():
         "prototypes", vectors, diagnosis, lesions, folds=3, progress=lambda *a: seen.append(a)
     )
     total = len(probes.PROBES["prototypes"].settings())
-    assert seen == [(n, total) for n in range(1, total + 1)]
+    # one report after each fold of each setting
+    assert seen == [(n, total, f, 3) for n in range(1, total + 1) for f in (1, 2, 3)]
+
+
+def hidden_signal_tokens(per_class=30, tokens=12, size=16, seed=0):
+    """Invented tokens: noise everywhere, except token 5, which says the class."""
+    rng = np.random.default_rng(seed)
+    diagnosis = np.repeat(CLASSES, per_class)
+    array = rng.normal(size=(len(diagnosis), tokens, size)).astype(np.float32)
+    centres = rng.normal(scale=4.0, size=(len(CLASSES), size))
+    array[:, 5, :] += centres[np.searchsorted(CLASSES, diagnosis)]
+    return array, diagnosis
+
+
+def test_token_set_selects_images_without_copying():
+    array, _ = hidden_signal_tokens(per_class=2)
+    tokens = probes.TokenSet.from_array(array, device="cpu")
+    mask = np.arange(len(array)) % 3 == 0
+    part = tokens[mask][[1, 0]]
+    assert part.shape == (2, *array.shape[1:])
+    assert part.tokens is tokens.tokens  # the same memory, only the positions change
+    expected = array[mask][[1, 0]].astype(np.float16).astype(np.float32)
+    assert np.allclose(part.batch(np.arange(2)).numpy(), expected)
+
+
+def test_attentive_head_learns_and_looks_at_the_informative_token():
+    array, diagnosis = hidden_signal_tokens()
+    tokens = probes.TokenSet.from_array(array, device="cpu")
+    model = probes.AttentiveProbe(queries=4, epochs=60, learning_rate=3e-3, batch_size=64)
+    model.fit(tokens, diagnosis)
+    probabilities = model.predict_proba(tokens)
+    assert probabilities.shape == (len(diagnosis), 7)
+    assert np.allclose(probabilities.sum(axis=1), 1.0, atol=1e-5)
+    assert (model.predict(tokens) == diagnosis).mean() > 0.9
+    weights = model.attention(tokens)  # images x queries x tokens
+    assert weights.shape == (len(diagnosis), 4, array.shape[1])
+    # on average the queries give token 5 far more than its fair share (1/12)
+    assert weights[:, :, 5].mean() > 3 / array.shape[1]
+    assert probes.learned_numbers(model) > 0
+
+
+def test_attentive_head_is_reproducible_with_the_same_seed():
+    array, diagnosis = hidden_signal_tokens(per_class=10)
+    settings = {"queries": 2, "epochs": 3, "batch_size": 32}
+    a = probes.AttentiveProbe(**settings).fit(array, diagnosis).predict_proba(array)
+    b = probes.AttentiveProbe(**settings).fit(array, diagnosis).predict_proba(array)
+    assert np.allclose(a, b)
+
+
+def test_level_three_is_compared_with_levels_one_and_two():
+    keys = ["panderm_large", "panderm_large+clsmean"]
+    keys += ["panderm_large+tokens", "dinov2_vitl14+tokens"]
+    pairs = head_study.pairs_to_compare(keys, ["logistic", "mlp", "attentive"])
+    for other in ("panderm_large", "panderm_large+clsmean"):
+        for head in ("logistic", "logistic_la", "mlp"):
+            assert (("panderm_large+tokens", "attentive"), (other, head)) in pairs
+    assert (("panderm_large+tokens", "attentive"), ("dinov2_vitl14+tokens", "attentive")) in pairs
+
+
+def test_vector_heads_and_token_heads_are_not_mixed():
+    with pytest.raises(SystemExit):
+        head_study.main(["ham10000", "--heads", "attentive", "--no-mlflow"])
+    with pytest.raises(SystemExit):
+        head_study.main(["ham10000", "--features", "tokens", "--heads", "mlp", "--no-mlflow"])

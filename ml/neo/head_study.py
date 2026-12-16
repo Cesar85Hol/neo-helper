@@ -4,13 +4,17 @@
     neo-heads ham10000 --backbones panderm_large --heads logistic,mlp,knn
     neo-heads ham10000 --compare-only                    # only redo the paired comparisons
     neo-heads ham10000 --features clsmean --backbones panderm_large   # level 2
+    neo-heads ham10000 --features tokens --backbones panderm_large    # level 3
 
 What the head reads (``--features``):
 
 - ``cls`` (level 1): the class token, the same vector as the baselines;
 - ``clsmean`` (level 2): class token and mean of the patch tokens side by side,
   as in the linear evaluation of DINOv2 (``neo-data tokens``). These rows are
-  labelled ``<backbone>+clsmean`` in the tables.
+  labelled ``<backbone>+clsmean`` in the tables;
+- ``tokens`` (level 3): every token of every image, read by the attentive
+  head (``attentive``), labelled ``<backbone>+tokens``. The tokens saved by
+  ``neo-data tokens --keep-tokens`` are copied once to the GPU.
 
 For each backbone and head:
 
@@ -47,7 +51,10 @@ from neo.baseline import RESULTS_DIR, load_parts, subgroups, tracking_uri
 EXPERIMENT = "p4d-heads"
 REFERENCE_HEAD = "logistic"
 REFERENCE_BACKBONE = "panderm_large"
-FEATURES = {"cls": "", "clsmean": "+clsmean"}  # suffix of the backbone label in the tables
+FEATURES = {"cls": "", "clsmean": "+clsmean", "tokens": "+tokens"}  # suffix of the label
+# The attentive head on all tokens is compared with these heads on the class
+# token alone and on class token + patch mean.
+TOKEN_REFERENCES = ("logistic", "logistic_la", "mlp")
 PAIRED_SUBGROUPS = ("all", "histology_only")
 
 
@@ -58,17 +65,19 @@ def predictions_file(source: str, key: str, head: str) -> Path:
 
 
 def _progress_line(label: str, head: str, job: int, jobs: int, began: float):
-    """Print ``[ 37%] panderm_large + mlp: setting 5/24, about 12 min left`` after each setting."""
+    """Print ``[ 37%] panderm_large + mlp: setting 5/24, fold 2/5, about 12 min left``."""
 
-    def report(done: int, total: int) -> None:
-        share = (job + done / total) / jobs
+    def report(setting: int, settings: int, fold: int, folds: int) -> None:
+        share = (job + (setting - 1 + fold / folds) / settings) / jobs
         elapsed = time.perf_counter() - began
         left = elapsed / share * (1 - share) if share else 0.0
         print(
-            f"  [{100 * share:3.0f}%] {label} + {head}: setting {done}/{total}, "
-            f"about {left / 60:.0f} min left",
+            f"  [{100 * share:3.0f}%] {label} + {head}: setting {setting}/{settings}, "
+            f"fold {fold}/{folds}, about {left / 60:.0f} min left",
             flush=True,
         )
+        if setting == settings and fold == folds:
+            print("  training the best setting on all training images...", flush=True)
 
     return report
 
@@ -206,7 +215,9 @@ def pairs_to_compare(keys: list[str], heads: list[str]) -> list[tuple]:
 
     - each head against the logistic regression on the same vectors;
     - each backbone against PanDerm, with the same head and the same features;
-    - class token + patch mean against the class token alone (level 2 vs level 1).
+    - class token + patch mean against the class token alone (level 2 vs level 1);
+    - the attentive head on all tokens against the logistic regression, logit
+      adjustment and MLP of levels 1 and 2 (level 3 vs levels 1 and 2).
     """
     pairs = []
     for key in keys:
@@ -226,7 +237,30 @@ def pairs_to_compare(keys: list[str], heads: list[str]) -> list[tuple]:
             if suffix and key.endswith(suffix) and key[: -len(suffix)] in keys:
                 for head in heads:
                     pairs.append(((key, head), (key[: -len(suffix)], head)))
+    for key in keys:
+        tokens = FEATURES["tokens"]
+        if not key.endswith(tokens):
+            continue
+        base = key[: -len(tokens)]
+        for other in (base, base + FEATURES["clsmean"]):
+            if other in keys:
+                for head in TOKEN_REFERENCES:
+                    pairs.append(((key, "attentive"), (other, head)))
     return pairs
+
+
+def load_token_set(key: str, frame: pd.DataFrame, source: str) -> probes.TokenSet:
+    """All tokens of one backbone, checked against the image list and copied to the GPU."""
+    files = backbones.tokens_paths(key, source)
+    if not files["tokens"].is_file():
+        raise FileNotFoundError(
+            f"No saved tokens for {key}: run 'neo-data tokens {source} --backbones {key} "
+            "--keep-tokens' first."
+        )
+    if pd.read_csv(files["uids"])["uid"].tolist() != frame["uid"].tolist():
+        raise ValueError(f"The saved tokens of {key} do not match the image list.")
+    print(f"Copying the tokens of {key} to the GPU...", flush=True)
+    return probes.TokenSet.from_array(backbones.load_tokens(key, source))
 
 
 def log_to_mlflow(outcome: dict, source: str, rounds: int) -> str:
@@ -289,11 +323,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     keys = args.backbones.split(",") if args.backbones else sorted(backbones.BACKBONES)
-    heads = args.heads.split(",") if args.heads else list(probes.PROBES)
+    reads_tokens = args.features == "tokens"
+    default_heads = [h for h in probes.PROBES if (h in probes.TOKEN_HEADS) == reads_tokens]
+    heads = args.heads.split(",") if args.heads else default_heads
     for key in keys:
         backbones.get_backbone(key)  # fail early on a wrong name
     for head in heads:
         probes.get_probe(head)
+        if (head in probes.TOKEN_HEADS) != reads_tokens:
+            parser.error(f"Head '{head}' does not read '--features {args.features}'.")
     frame = load_parts(args.dataset)
     RESULTS_DIR.mkdir(exist_ok=True)
 
@@ -308,8 +346,10 @@ def main(argv: list[str] | None = None) -> int:
             images = frame.drop(columns=["split"])
             if args.features == "cls":
                 vectors = backbones.cached_vectors(key, images, args.dataset)
-            else:
+            elif args.features == "clsmean":
                 vectors = backbones.cached_tokens(key, images, args.dataset, progress=True)
+            else:
+                vectors = load_token_set(key, images, args.dataset)
             label = key + FEATURES[args.features]
             for offset, head in enumerate(heads):
                 job = number * len(heads) + offset
