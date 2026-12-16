@@ -1,7 +1,7 @@
 # 14 — Schede del codice della Milestone 2
 
 > Una scheda per ogni file di codice scritto finora (pacchetti P1–P3 e prima parte di P4), in italiano e in parole semplici, pensata per essere **ascoltata** con NotebookLM.
-> Aggiornata al 30 novembre 2026, con le prime linee di base di P4 (P4a): vettori, testa lineare, metriche. Il codice vero è in inglese, in `ml/neo/`; la mappa visiva di come i file si collegano è nella vista "Codice" della [dashboard della M2](dashboard/neo_helper_M2.html).
+> Aggiornata al 16 dicembre 2026, con P4d: le teste più ricche (`probes`), il comando `neo-heads` (`head_study`), i tasselli dei vision transformer e il confronto appaiato. Il codice vero è in inglese, in `ml/neo/`; la mappa visiva di come i file si collegano è nella vista "Codice" della [dashboard della M2](dashboard/neo_helper_M2.html).
 
 ## Come leggere queste schede
 Ogni scheda risponde alle stesse domande:
@@ -25,7 +25,7 @@ Il codice è organizzato a strati, come una casa.
 - **Le fondamenta** non dipendono da nessun altro file: dicono dove stanno i dati (`paths`), su quale processore si calcola (`device`), quali file scaricare (`sources`), come si divide il dataset (`split`), come si misura il bordo nero (`artifacts`), come si disegnano i grafici (`plots`).
 - **Il piano di mezzo** usa le fondamenta: scaricare e verificare (`download`), il registro dati (`registry`), i duplicati (`duplicates`), i punteggi di MONET (`concepts`), il controllo dell'ambiente (`check`).
 - **Il piano alto** mette insieme i pezzi per un dataset preciso: `ham10000`.
-- **Il tetto** sono i comandi: `neo-data` (`cli`) per i dati e `neo-baseline` (`baseline`) per le linee di base. Sono la porta d'ingresso. Quando si scrive `neo-data split ham10000`, è `cli` che chiama il modulo della divisione.
+- **Il tetto** sono i comandi: `neo-data` (`cli`) per i dati, `neo-baseline` (`baseline`) per le linee di base e `neo-heads` (`head_study`) per il confronto tra teste. Sono la porta d'ingresso. Quando si scrive `neo-data split ham10000`, è `cli` che chiama il modulo della divisione.
 
 Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro → cercare i duplicati → dividere per lesione → controllare gli artefatti → guardare i dati nel notebook → calcolare i vettori → addestrare la testa e misurarla**.
 
@@ -124,8 +124,10 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **Funzioni:** `build` costruisce il modello senza classificatore e lo blocca; `preprocess` prepara l'immagine; `describe` restituisce i numeri dell'architettura (dimensione del vettore, blocchi, tasselli, parametri), che finiscono anche nella dashboard; `embed_images` trasforma un elenco di immagini in vettori, a gruppi di 32; `cached_vectors` calcola i vettori di tutto il registro una volta sola e li salva in `embeddings/`, accanto all'elenco delle immagini. La volta dopo li rilegge, ma solo se l'elenco è identico.
 - **Due modi di caricare i pesi:** per i tre modelli liberi timm legge da solo il file `model.safetensors`. Per PanDerm il file è quello degli autori, con nomi diversi: lo traduce il modulo `panderm.py`, nella scheda qui sotto.
 - **Quanto ci vuole:** sulla GPU del Mac, per 10.015 immagini, 75 secondi con ResNet-50, due minuti e mezzo con ViT-B/16, 11 minuti con DINOv2, 8 minuti e mezzo con PanDerm.
+- **I tasselli (P4d):** per i vision transformer `embed_tokens` salva anche il token di classe insieme alla media dei tasselli (2 × 1.024 numeri), e su richiesta **tutti** i tasselli di ogni immagine in mezza precisione: 197 per PanDerm, 257 per DINOv2. Sono circa 4 e 5 GB. `cached_tokens` li calcola una volta sola, `load_tokens` li apre dal disco senza leggerli tutti in memoria. La ResNet non ha tasselli: se glieli si chiede, si ferma con un messaggio chiaro.
+- **L'avanzamento:** durante i calcoli lunghi stampa una riga come `[ 42%] 4200 / 10015 images, about 3 min left`.
 - **Un dato che fa capire il metodo:** DINOv2 ha circa 303 milioni di pesi congelati, mentre la testa ne ha 7.175. Si addestra circa un peso ogni 42.000.
-- **Test:** quindici test in `test_backbones.py`: dimensione dei vettori e numero di parametri, tasselli e blocchi, i quattro stadi della ResNet, il congelamento, il ritaglio a 224, il messaggio se mancano i pesi, che i pesi veri sostituiscano davvero quelli casuali, che i vettori escano nello stesso ordine delle immagini, e che quelli salvati si riusino solo per le stesse immagini. Con PanDerm i test diventano diciassette, perché due sono ripetuti per ogni backbone.
+- **Test:** quindici test in `test_backbones.py`: dimensione dei vettori e numero di parametri, tasselli e blocchi, i quattro stadi della ResNet, il congelamento, il ritaglio a 224, il messaggio se mancano i pesi, che i pesi veri sostituiscano davvero quelli casuali, che i vettori escano nello stesso ordine delle immagini, e che quelli salvati si riusino solo per le stesse immagini. Con PanDerm i test diventano diciassette, perché due sono ripetuti per ogni backbone. P4d ne aggiunge tre: il token di classe salvato con la media è identico al vettore delle baseline, i tasselli si salvano e si riusano, e la ResNet rifiuta di dare tasselli.
 
 ### `neo/panderm.py` — tradurre PanDerm per timm (P4b)
 - **A cosa serve:** PanDerm è un ViT-Large addestrato su più di 2 milioni di immagini di pelle. Gli autori pubblicano i pesi e il loro codice, ma il codice ha una licenza "senza modifiche" (CC BY-NC-ND): non possiamo copiarlo nel progetto. Allora prendiamo il ViT-L/16 di timm, che ha gli stessi strati con altri nomi, e ci versiamo dentro i pesi di PanDerm.
@@ -149,6 +151,7 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
   - **AUC parziale:** l'area della curva solo nella zona in cui si trovano almeno 80 tumori su 100, come nella sfida ISIC 2024. Il massimo è 0,2.
 - **Gli intervalli di confidenza:** ogni numero ha un intervallo al 95%, calcolato con il bootstrap: si rifà la misura mille volte su un campione rimescolato. Il rimescolamento estrae **lesioni intere**, perché due foto della stessa lesione non sono due prove indipendenti.
 - **Funzioni:** `malignancy_score`, `specificity_at_sensitivity`, `partial_auc`, `point_metrics` (tutte le misure in una volta), `bootstrap` ed `evaluate` (le misure con i loro intervalli).
+- **Il confronto appaiato (P4d):** `paired_difference` confronta due modelli sulle **stesse** immagini. A ogni rimescolamento estrae le stesse lesioni per tutti e due, e calcola la differenza. Restituisce la differenza, il suo intervallo e la quota di rimescolamenti in cui il primo modello è avanti. È più preciso che confrontare due intervalli separati, perché le immagini difficili sono difficili per entrambi.
 - **Test:** sei test in `test_baseline.py`, su esempi calcolati a mano: per esempio un modello perfetto deve avere 1 dappertutto, e uno casuale un'AUC parziale di 0,02.
 
 ### `neo/heads.py` — la testa lineare (P4)
@@ -157,6 +160,38 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **La scelta di C:** C dice quanto lasciare liberi i pesi. Un C piccolo li tiene vicini a zero e il modello è più prudente. Si provano otto valori, da 0,0001 a 1, con una validazione incrociata a 5 parti **per lesione**, dentro il solo addestramento. La validazione resta intatta fino alla misura finale.
 - **Una lezione imparata:** nella prima prova il valore scelto era il più piccolo della griglia, cioè sul bordo. Vuol dire che il migliore poteva stare fuori. Ora la griglia è più larga e il programma avvisa se la scelta cade di nuovo sul bordo.
 - **Test:** due test: la testa impara classi ben separate, e nessuna lesione finisce in due parti della validazione incrociata.
+
+### `neo/probes.py` — il catalogo delle teste (P4d)
+- **A cosa serve:** sopra lo stesso vettore congelato si possono mettere teste diverse. Questo file le raccoglie tutte, ognuna con le impostazioni da provare.
+- **Le teste:**
+  - la regressione logistica di prima;
+  - la logistica con *logit adjustment*, che sposta i punteggi a favore delle classi rare invece di pesarle;
+  - una piccola rete (MLP) con uno strato nascosto e dropout forte;
+  - il kNN, cioè i casi più simili che votano;
+  - i prototipi, un caso medio per classe;
+  - la SVM con un confine curvo;
+  - il boosting di piccoli alberi;
+  - la **testa ad attenzione**, in due versioni.
+- **Come si scelgono le impostazioni:** la funzione `tune` prova ogni combinazione con 5 fold per lesione, dentro il solo addestramento. Tiene quella con la **log-loss bilanciata** più bassa: una misura che premia la risposta giusta e le probabilità oneste, con peso uguale per ogni classe. Ogni testa ha lo stesso budget, al massimo 24 combinazioni. Dopo ogni fold chiama una funzione che stampa l'avanzamento. Alla fine riaddestra la testa scelta su tutto l'addestramento.
+- **La testa ad attenzione:** non legge un solo vettore ma tutti i tasselli dell'immagine.
+  - Impara alcune "domande", e ognuna dà un peso a ogni tassello: decide dove guardare.
+  - La media pesata dei tasselli passa per una proiezione e poi per un classificatore lineare.
+  - Il metodo viene da un articolo dell'ICLR 2026, *Efficient Probing*.
+  - La versione regolarizzata usa più dropout, sceglie quante epoche allenarsi e alla fine fa la media di tre reti.
+  - Può anche restituire le **mappe di attenzione**, cioè dove ha guardato su ogni immagine.
+- **`TokenSet`:** i tasselli di tutte le immagini, circa 4 GB, stanno una volta sola nella memoria della GPU. Selezionare le immagini di un fold non copia niente: cambia solo l'elenco delle posizioni.
+- **Con chi parla:** usa `heads` per le costanti comuni e `device` per la GPU; è usato da `head_study`.
+- **Test:** ventisei test in `test_probes.py`, tutti su dati inventati:
+  - ogni testa impara classi ben separate;
+  - tutte hanno lo stesso budget;
+  - la log-loss bilanciata su un esempio fatto a mano;
+  - il kNN con un solo vicino;
+  - il logit adjustment favorisce le classi rare;
+  - la MLP e la testa ad attenzione danno lo stesso risultato con lo stesso seme;
+  - la testa ad attenzione impara e guarda proprio il tassello che contiene l'informazione;
+  - la versione ridotta ha meno pesi;
+  - la selezione delle immagini non copia la memoria;
+  - l'avanzamento viene riportato dopo ogni fold.
 
 ### `neo/check.py` — il controllo dell'ambiente
 - **A cosa serve:** è il comando `neo-check`. Stampa le versioni dei programmi, i motori disponibili e la cartella dei dati, poi fa una prova: costruisce un piccolo modello e trasforma 10 immagini finte in vettori.
@@ -180,7 +215,8 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
   - `split`: crea la divisione, o la ricontrolla se esiste già;
   - `artifacts`: bordo nero e punteggi di MONET.
 - **Una regola di sicurezza:** senza `--yes`, il download fa solo la prova: elenca file, dimensioni vere e spazio libero, e si ferma.
-  - `embed`: i vettori di tutte le immagini con i backbone congelati.
+  - `embed`: i vettori di tutte le immagini con i backbone congelati;
+  - `tokens` (P4d): token di classe + media dei tasselli e, con `--keep-tokens`, tutti i tasselli.
 - **Test:** `test_data.py` controlla che la prova di download non scarichi nulla e che i pesi dei modelli vadano nella cartella giusta.
 
 ### `neo/baseline.py` — il comando `neo-baseline` (P4)
@@ -191,6 +227,29 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **Un errore istruttivo:** nella prima prova il programma cercava una parte chiamata `validation`, ma nel file della divisione si chiama `val`. Non trovava nessuna immagine e si è fermato. Ora c'è un controllo esplicito, e un test verifica che i dati finti dei test usino gli stessi nomi della divisione vera.
 - **Test:** quattro test, tra cui uno che "avvelena" le righe di test con valori non numerici: se il comando le usasse, il calcolo fallirebbe.
 - **Come provarlo:** `neo-baseline ham10000`, circa dieci minuti per i tre backbone.
+
+### `neo/head_study.py` — il comando `neo-heads` (P4d)
+- **A cosa serve:** confronta le teste. Per ogni backbone e ogni testa sceglie le impostazioni, addestra, misura sulla validazione con gli stessi sottogruppi delle baseline, e salva le probabilità di ogni immagine.
+- **Tre livelli, con `--features`:**
+  - `cls`: il token di classe, lo stesso vettore delle baseline;
+  - `clsmean`: token di classe + media dei tasselli;
+  - `tokens`: tutti i tasselli, per la testa ad attenzione.
+
+  Le righe delle tabelle si chiamano per esempio `panderm_large+clsmean` o `panderm_large+tokens`.
+- **I confronti appaiati:** alla fine confronta, sulle stesse immagini:
+  - ogni testa con la logistica dello stesso backbone;
+  - ogni backbone con PanDerm, a parità di testa e di livello;
+  - il livello 2 con il livello 1;
+  - la testa ad attenzione con le teste migliori dei livelli 1 e 2.
+- **Il test non si tocca:** come `neo-baseline`, legge solo addestramento e validazione.
+- **Le probabilità restano fuori da git:** vengono da immagini e pesi con licenza, quindi stanno nella cartella dei dati, in `predictions/p4d/`. In `ml/results/` vanno solo le tabelle riassuntive: misure, impostazioni scelte, confronti.
+- **L'avanzamento:** una riga per fold, con la percentuale del lavoro totale e i minuti che restano, per esempio `[ 37%] panderm_large + mlp: setting 5/24, fold 2/5, about 12 min left`.
+- **Test:**
+  - non usa mai il test;
+  - le coppie da confrontare sono quelle giuste;
+  - le probabilità salvate si confrontano sulle stesse immagini;
+  - non si mescolano teste per vettori e teste per tasselli.
+- **Come provarlo:** `neo-heads ham10000 --backbones panderm_large --heads logistic,logistic_la` richiede pochi minuti.
 
 ## Il notebook
 
@@ -218,7 +277,7 @@ Deciso da Cesar il 28 novembre 2026: tre strumenti insieme.
 ## Numeri a oggi
 | Voce | Valore |
 |------|--------|
-| File di codice | 18 |
-| Righe di codice | circa 2.100 |
-| Test | 89, tutti superati |
-| Comandi | `neo-check`, `neo-data` con 7 sottocomandi, `neo-baseline` |
+| File di codice | 22 |
+| Righe di codice | circa 3.900 |
+| Test | 118, tutti superati |
+| Comandi | `neo-check`, `neo-data` con 8 sottocomandi, `neo-baseline`, `neo-heads` |

@@ -8,6 +8,7 @@
     neo-data split ham10000               # create the train / validation / test split by lesion
     neo-data artifacts ham10000           # score image artifacts (MONET concepts, dark corners)
     neo-data embed ham10000               # image vectors of every frozen backbone, saved once
+    neo-data tokens ham10000 --backbones panderm_large --keep-tokens   # P4d: patch tokens too
 
 Downloads are a dry run unless ``--yes`` is given.
 """
@@ -167,6 +168,31 @@ def cmd_embed(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_tokens(args: argparse.Namespace) -> int:
+    import time
+
+    from neo import backbones
+
+    frame = registry.load(args.dataset)
+    keys = args.backbones.split(",")
+    for key in keys:
+        if backbones.get_backbone(key).family != "vit":
+            raise SystemExit(f"{key} is not a vision transformer: it has no patch tokens.")
+    for key in keys:
+        files = backbones.tokens_paths(key, args.dataset)
+        print(f"{key}: {len(frame)} images -> {files['summary'].name}", end="")
+        print(f" and {files['tokens'].name}" if args.keep_tokens else "")
+        start = time.perf_counter()
+        summary = backbones.cached_tokens(
+            key, frame, args.dataset, args.device, keep_tokens=args.keep_tokens, progress=True
+        )
+        seconds = time.perf_counter() - start
+        print(
+            f"  class token + patch mean {summary.shape[0]} x {summary.shape[1]} in {seconds:.0f} s"
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="neo-data", description="Datasets of Neo Helper.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -205,6 +231,19 @@ def main(argv: list[str] | None = None) -> int:
     embed.add_argument("--backbones", help="Comma-separated backbone keys (default: all).")
     embed.add_argument("--device", default="auto", help="auto, cpu, mps or cuda.")
     embed.set_defaults(run=cmd_embed)
+
+    tokens = commands.add_parser(
+        "tokens", help="Class token + patch mean of vision transformers (optionally all tokens)."
+    )
+    tokens.add_argument("dataset", choices=sorted(REGISTRY_BUILDERS))
+    tokens.add_argument("--backbones", required=True, help="Comma-separated ViT backbone keys.")
+    tokens.add_argument("--device", default="auto", help="auto, cpu, mps or cuda.")
+    tokens.add_argument(
+        "--keep-tokens",
+        action="store_true",
+        help="Also save every token (float16, ~4 GB per ViT-L).",
+    )
+    tokens.set_defaults(run=cmd_tokens)
 
     args = parser.parse_args(argv)
     return args.run(args)

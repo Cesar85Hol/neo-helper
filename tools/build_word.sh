@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Build the Word documents from the Markdown notes: one per literature section
 # (docs/papers/) and one per milestone summary.
-# Usage: tools/build_word.sh   → output in outputs/letteratura/ and outputs/milestone2/
+# Usage: tools/build_word.sh                  → every document, in outputs/letteratura/ and outputs/milestone2/
+#        tools/build_word.sh <file.docx> ...   → only the named documents; the others are left untouched
 # Document titles stay in Italian: they are content, not code.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -11,8 +12,12 @@ mkdir -p "$OUT"
 P=docs/papers
 
 # build <output-file> <document-title> <markdown-files...>
+ONLY=("$@")
 build() {
   local out="$1" title="$2"; shift 2
+  if [ ${#ONLY[@]} -gt 0 ] && [[ ! " ${ONLY[*]} " == *" $out "* ]]; then
+    return 0
+  fi
   pandoc "$@" \
     --from gfm --to docx \
     --metadata title="$title" \
@@ -98,7 +103,9 @@ build "S9_domande_e_verifiche.docx" "§9 — Domande di ricerca, verifiche e pel
 
 # --- Milestone 2: summaries (output in outputs/milestone2/) ---
 # From package P4 on, each package has its own file named M<milestone>_P<package>_<topic>.docx,
-# so the files sort in order and are not confused with one another.
+# so the files sort in order and are not confused with one another. From P4b on, every step of a
+# package (P4b, P4c, ...) and every in-depth guide gets a new file instead of updating an old one:
+# rebuild only the new file (tools/build_word.sh <file.docx>).
 OUT=outputs/milestone2
 SUBTITLE="Neo Helper — riassunti di milestone"
 mkdir -p "$OUT"
@@ -113,3 +120,15 @@ build "M2_schede_del_codice.docx" "Milestone 2 — schede del codice" \
 
 build "M2_P4_baseline_congelate.docx" "Milestone 2, pacchetto 4 — baseline con backbone congelati" \
   docs/15_riassunto_M2_P4.md
+
+build "M2_P4b_panderm_in_timm.docx" "Milestone 2, pacchetto 4b — come abbiamo messo PanDerm dentro timm" \
+  docs/16_panderm_in_timm.md
+
+build "M2_P4d_piano_teste.docx" "Milestone 2, pacchetto 4d — oltre la testa lineare (piano)" \
+  docs/17_piano_P4d_teste.md
+
+build "M2_P4d_teste_risultati.docx" "Milestone 2, pacchetto 4d — oltre la testa lineare (risultati)" \
+  docs/18_riassunto_M2_P4d.md
+
+build "M2_P4d_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P4d)" \
+  docs/14_schede_codice_M2.md

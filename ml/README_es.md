@@ -75,6 +75,7 @@ Los datos, los pesos de los modelos y los vectores guardados **no** están en el
 | `weights/` | pesos de los modelos base |
 | `embeddings/` | vectores guardados, un archivo por modelo y conjunto de datos |
 | `mlruns/` | experimentos registrados con MLflow |
+| `predictions/` | probabilidades de las cabezas en validación (paquete P4d); no se comparten, como los vectores |
 
 Los conjuntos de datos, las licencias y el formato del registro se describen en [data/README_es.md](data/README_es.md).
 

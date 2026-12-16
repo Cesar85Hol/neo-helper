@@ -137,3 +137,47 @@ def evaluate(
         name: {"value": v, "low": intervals[name][0], "high": intervals[name][1]}
         for name, v in values.items()
     }
+
+
+def paired_difference(
+    diagnosis: np.ndarray,
+    probabilities_a: np.ndarray,
+    probabilities_b: np.ndarray,
+    classes: list[str],
+    lesions: np.ndarray,
+    rounds: int = DEFAULT_BOOTSTRAP,
+    seed: int = DEFAULT_SEED,
+) -> dict[str, dict[str, float]]:
+    """Difference A - B of each metric on the same images, with a paired bootstrap by lesion.
+
+    In every round the *same* lesions are drawn for both models, so what the
+    two have in common (easy and hard images) cancels out and only their
+    difference varies. ``share_a_better`` is the fraction of rounds where A is
+    ahead: close to 1 or 0 means a consistent difference, close to 0.5 none.
+    """
+    diagnosis = np.asarray(diagnosis)
+    first = point_metrics(diagnosis, probabilities_a, classes)
+    second = point_metrics(diagnosis, probabilities_b, classes)
+    names = [name for name in first if name in second]
+    rng = np.random.default_rng(seed)
+    unique, inverse = np.unique(np.asarray(lesions), return_inverse=True)
+    rows_of = [np.flatnonzero(inverse == i) for i in range(len(unique))]
+    differences: dict[str, list[float]] = {name: [] for name in names}
+    for _ in range(rounds):
+        drawn = rng.integers(0, len(unique), len(unique))
+        rows = np.concatenate([rows_of[i] for i in drawn])
+        a = point_metrics(diagnosis[rows], probabilities_a[rows], classes)
+        b = point_metrics(diagnosis[rows], probabilities_b[rows], classes)
+        for name in names:
+            if name in a and name in b:
+                differences[name].append(a[name] - b[name])
+    result = {}
+    for name in names:
+        values = np.asarray(differences[name])
+        result[name] = {
+            "difference": first[name] - second[name],
+            "low": float(np.percentile(values, 2.5)) if len(values) else np.nan,
+            "high": float(np.percentile(values, 97.5)) if len(values) else np.nan,
+            "share_a_better": float((values > 0).mean()) if len(values) else np.nan,
+        }
+    return result

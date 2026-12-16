@@ -41,6 +41,8 @@ La documentación de investigación en `docs/` está escrita en italiano.
 | [docs/13_dashboard_M2.md](docs/13_dashboard_M2.md) | Panel del Hito 2: datos, código y pruebas enlazados |
 | [docs/14_schede_codice_M2.md](docs/14_schede_codice_M2.md) | Fichas del código del Hito 2: una ficha en lenguaje sencillo por archivo de código (en italiano, también en Word para NotebookLM) |
 | [docs/15_riassunto_M2_P4.md](docs/15_riassunto_M2_P4.md) | Milestone 2, paquete 4: líneas base con modelos congelados y resultados (en italiano, también en Word `M2_P4_baseline_congelate.docx`) |
+| [docs/16_panderm_in_timm.md](docs/16_panderm_in_timm.md) | Paquete 4b en detalle: cómo se pusieron los pesos de PanDerm en un modelo de timm, y qué permite la licencia (en italiano, también en Word `M2_P4b_panderm_in_timm.docx`) |
+| [docs/17_piano_P4d_teste.md](docs/17_piano_P4d_teste.md) | Plan del paquete 4d: cabezas más ricas que la regresión logística sobre los modelos congelados, según la literatura actual (en italiano, también en Word `M2_P4d_piano_teste.docx`) |
 | [docs/dashboard/](docs/dashboard/) | Paneles interactivos en italiano, inglés y español: `neo_helper_M1.html` (salida del Hito 1) y `neo_helper_M2.html` (Hito 2: datos, código y pruebas enlazados; hechos regenerados desde el código) |
 | [docs/annotazione/](docs/annotazione/) | Instrucciones para quienes anotan (italiano, inglés, español) |
 | [docs/figures/](docs/figures/) | Guiones gráficos de las decisiones |
