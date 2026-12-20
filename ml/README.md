@@ -75,6 +75,7 @@ Data, model weights and cached embeddings are **not** in the repository. They ar
 | `weights/` | backbone weights |
 | `embeddings/` | cached embeddings, one file per backbone and dataset |
 | `mlruns/` | experiments tracked with MLflow |
+| `predictions/` | validation probabilities of the heads (package P4d); not shared, like the vectors |
 
 Datasets, licences and the registry format are described in [data/README.md](data/README.md).
 

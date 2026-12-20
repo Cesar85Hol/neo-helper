@@ -35,6 +35,7 @@ dev = [
 [project.scripts]
 neo-baseline = "neo.baseline:main"
 neo-check = "neo.check:main"
+neo-heads = "neo.head_study:main"
 neo-data = "neo.data.cli:main"
 
 [build-system]

@@ -75,6 +75,7 @@ Dati, pesi dei modelli e vettori salvati **non** stanno nel repository. Stanno n
 | `weights/` | pesi dei backbone |
 | `embeddings/` | vettori salvati, un file per backbone e dataset |
 | `mlruns/` | esperimenti tracciati con MLflow |
+| `predictions/` | probabilità delle teste sulla validazione (pacchetto P4d); non si condividono, come i vettori |
 
 Dataset, licenze e formato del registro sono descritti in [data/README_it.md](data/README_it.md).
 

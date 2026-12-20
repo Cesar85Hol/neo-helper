@@ -68,10 +68,11 @@ Deliverable: script di download riproducibili, registro dati con **licenza e fon
   - metriche: accuratezza bilanciata, AUC per classe, specificità a sensibilità 90/95% per il punteggio di malignità, pAUC > 80% di sensibilità, intervalli bootstrap
   - **P4a fatto il 2026-11-30** per i backbone liberi (ResNet-50, ViT-B/16, DINOv2), sulla sola validazione: AUC maligno/benigno 0,88–0,91, accuratezza bilanciata 0,62–0,69 ([diario](diario.md))
   - **P4b fatto il 2026-12-08/09** per PanDerm (checkpoint degli autori tradotto in timm, vettori identici al loro codice): AUC maligno/benigno 0,93, accuratezza bilanciata 0,77, 0,87 sulle sole diagnosi istologiche ([riassunto P4](15_riassunto_M2_P4.md)); resta Derm Foundation (P4c)
+  - **P4d, oltre la testa lineare** (deciso il 2026-12-14, [piano](17_piano_P4d_teste.md)): sugli stessi backbone congelati, teste più ricche (MLP, kNN, prototipi, SVM, gradient boosting, eventualmente TabPFN-2.5), vettore token di classe + media dei tasselli, e una testa ad attenzione sui tasselli (*attentive probing*) per PanDerm e DINOv2. Iperparametri solo nell'addestramento, tutte le teste riportate, confronto appaiato. Si fa prima di P4c
 
 ### Fase 3 — Modello finale e valutazione (settimane 7–13) · M3
 Deliverable: modello calibrato con "non so", spiegazioni verificate, report di valutazione esterna e per sottogruppi (RQ1, RQ2, RQ3, RQ6).
-- [ ] Esperimento di **fine-tuning** (ultimi blocchi o LoRA) contro backbone congelato; scelta finale del backbone; percorso con licenza libera (M3.1)
+- [ ] Esperimento di **fine-tuning** (ultimi blocchi o LoRA) contro backbone congelato letto con la testa migliore di P4d; scelta finale del backbone e della testa; percorso con licenza libera (M3.1)
 - [ ] **Segmentazione** (U-Net o MedSAM, da scegliere), contando i fallimenti (Jaccard < 0,65) (M3.2)
 - [ ] **Calibrazione** (temperature scaling, ECE), **insiemi conformal** (anche per classe) e **controllo fuori distribuzione**; test con le lesioni sconosciute di BCN20000; tumori mancati (M3.3, RQ2)
 - [ ] **Spiegabilità** (M3.4, RQ3):
