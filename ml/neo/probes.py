@@ -11,6 +11,7 @@ the same code chooses its settings and measures it (``neo/head_study.py``).
     svm_rbf       support vector machine with a curved (RBF) boundary
     boosting      gradient boosting of small trees
     attentive     attentive probe on all the tokens of a vision transformer (level 3)
+    tabpfn        TabPFN-2.5: a pre-trained transformer that classifies a table in one pass
 
 Settings are chosen by cross-validation *inside the training part only*,
 with folds by lesion, by the lowest *balanced log-loss*: the log-loss of each
@@ -29,6 +30,7 @@ import itertools
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -512,6 +514,76 @@ class AttentiveProbe(ClassifierMixin, BaseEstimator):
         return int(sum(p.numel() for p in self.network_.parameters()))
 
 
+TABPFN_MAX_FEATURES = 2000  # the largest table TabPFN-2.5 was built and tested for
+
+
+def tabpfn_weights() -> Path:
+    """Where ``neo-data download tabpfn_2_5 --yes`` puts the classifier checkpoint."""
+    from neo import paths
+    from neo.data.sources import get_source
+
+    source = get_source("tabpfn_2_5")
+    return paths.subdir(source.folder) / source.key / source.files[0].name
+
+
+class TabPFNHead(ClassifierMixin, BaseEstimator):
+    """TabPFN-2.5 (Prior Labs, arXiv 2511.08667) used as a head.
+
+    It is not trained on our images: the training vectors and diagnoses are
+    given to a pre-trained transformer as context, and it predicts the new
+    rows in one pass ("in-context learning"). ``balance_probabilities``
+    rescales the probabilities to the class frequencies, which suits the
+    balanced metrics. Licence: research only, no commercial or production use.
+    The checkpoint is the one downloaded and verified by ``neo-data download``,
+    so nothing is fetched from the internet at run time.
+    """
+
+    def __init__(
+        self,
+        n_estimators: int = 4,
+        balance_probabilities: bool = True,
+        device: str = "auto",
+        seed: int = DEFAULT_SEED,
+    ):
+        self.n_estimators = n_estimators
+        self.balance_probabilities = balance_probabilities
+        self.device = device
+        self.seed = seed
+
+    def fit(self, vectors, diagnosis):
+        from tabpfn import TabPFNClassifier
+
+        if vectors.shape[1] > TABPFN_MAX_FEATURES:
+            raise ValueError(
+                f"TabPFN-2.5 reads at most {TABPFN_MAX_FEATURES} numbers per row, "
+                f"these vectors have {vectors.shape[1]}."
+            )
+        weights = tabpfn_weights()
+        if not weights.is_file():
+            raise FileNotFoundError(f"{weights} missing: run 'neo-data download tabpfn_2_5 --yes'.")
+        self.classes_ = np.unique(diagnosis)
+        device = str(devices.select_device(self.device))
+        self.model_ = TabPFNClassifier(
+            model_path=str(weights),
+            n_estimators=self.n_estimators,
+            balance_probabilities=self.balance_probabilities,
+            device=device,
+            random_state=self.seed,
+            ignore_pretraining_limits=True,  # 7,000 rows of 1,024 numbers are within the limits
+        ).fit(np.asarray(vectors, dtype=np.float32), np.searchsorted(self.classes_, diagnosis))
+        return self
+
+    def predict_proba(self, vectors):
+        probabilities = self.model_.predict_proba(np.asarray(vectors, dtype=np.float32))
+        return _normalise_rows(probabilities)
+
+    def predict(self, vectors):
+        return self.classes_[self.predict_proba(vectors).argmax(axis=1)]
+
+    def learned_numbers(self) -> int:
+        return 0  # nothing is learned on our images: the model reads them as context
+
+
 @dataclass(frozen=True)
 class Probe:
     """One head and the settings tried for it."""
@@ -624,6 +696,13 @@ PROBES: dict[str, Probe] = {
         ),
     )
 }
+PROBES["tabpfn"] = Probe(
+    "tabpfn",
+    "TabPFN-2.5, in-context learning, no training on our images",
+    TabPFNHead,
+    # Only two settings: one fold takes about 10 minutes on the Mac GPU.
+    {"balance_probabilities": (True, False), "n_estimators": (4,)},
+)
 # Heads that read all the tokens (a TokenSet) instead of one vector per image.
 TOKEN_HEADS = {"attentive", "attentive_reg"}
 # Settings used only for the final model, not during the search (to keep it affordable).

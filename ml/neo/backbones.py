@@ -88,9 +88,39 @@ BACKBONES: dict[str, Backbone] = {
 }
 
 
+# Backbones that do not run in this (PyTorch) environment. Their vectors are
+# computed elsewhere and saved in embeddings/ in the same format; the heads read
+# them like any other backbone. Derm Foundation is a TensorFlow model: its
+# vectors come from ml/tf/embed_derm_foundation.py, in the environment
+# ~/.venvs/neo-helper-tf (package P4c).
+EXTERNAL_BACKBONES: dict[str, Backbone] = {
+    b.key: b
+    for b in (
+        Backbone(
+            "derm_foundation",
+            "",
+            "cnn",
+            "web image-text pairs, then supervised on clinical skin images (BiT-M ResNet101x3)",
+            loader="tensorflow",
+        ),
+    )
+}
+EXTERNAL_COMMANDS = {
+    "derm_foundation": 'UV_PROJECT_ENVIRONMENT="$HOME/.venvs/neo-helper-tf" uv run --project ml/tf '
+    "python ml/tf/embed_derm_foundation.py {source}",
+}
+
+
+def all_keys() -> list[str]:
+    """Every backbone whose vectors the heads can read, PyTorch and external."""
+    return sorted({*BACKBONES, *EXTERNAL_BACKBONES})
+
+
 def get_backbone(key: str) -> Backbone:
+    if key in EXTERNAL_BACKBONES:
+        return EXTERNAL_BACKBONES[key]
     if key not in BACKBONES:
-        raise ValueError(f"Unknown backbone '{key}'. Available: {sorted(BACKBONES)}")
+        raise ValueError(f"Unknown backbone '{key}'. Available: {all_keys()}")
     return BACKBONES[key]
 
 
@@ -107,6 +137,8 @@ def build(key: str, pretrained: bool = True) -> torch.nn.Module:
     and to describe the architecture without downloading anything.
     """
     backbone = get_backbone(key)
+    if backbone.loader == "tensorflow":
+        raise ValueError(f"'{key}' is a TensorFlow model: its vectors come from ml/tf/.")
     options: dict = {"num_classes": 0}  # no classifier: the model returns a vector
     if backbone.family == "vit":
         # Vision transformers are built for 224 pixels; timm adapts the
@@ -227,6 +259,12 @@ def cached_vectors(
     if vectors_path.is_file() and uids_path.is_file():
         if pd.read_csv(uids_path)["uid"].tolist() == frame["uid"].tolist():
             return np.load(vectors_path)
+    if key in EXTERNAL_BACKBONES:
+        raise FileNotFoundError(
+            f"The vectors of '{key}' are computed outside this environment, and "
+            f"{vectors_path.name} is missing or lists other images. From the ml folder run: "
+            + EXTERNAL_COMMANDS[key].format(source=source)
+        )
     if isinstance(device, str):
         device = devices.select_device(device)
     model = build(key)

@@ -179,3 +179,40 @@ def test_resnet_has_no_patch_tokens(random_models, tmp_path):
             random_models["resnet50_in1k"],
             torch.device("cpu"),
         )
+
+
+def test_external_backbone_explains_how_to_get_its_vectors(monkeypatch, tmp_path):
+    monkeypatch.setenv("NEO_DATA_DIR", str(tmp_path))
+    frame = pd.DataFrame({"uid": ["a", "b"], "file": ["a.jpg", "b.jpg"]})
+    assert "derm_foundation" in backbones.all_keys()
+    with pytest.raises(FileNotFoundError, match="embed_derm_foundation.py"):
+        backbones.cached_vectors("derm_foundation", frame, "fake")
+    with pytest.raises(ValueError, match="TensorFlow"):
+        backbones.build("derm_foundation")
+
+
+def test_external_vectors_are_read_like_the_others(monkeypatch, tmp_path):
+    monkeypatch.setenv("NEO_DATA_DIR", str(tmp_path))
+    frame = pd.DataFrame({"uid": ["a", "b"], "file": ["a.jpg", "b.jpg"]})
+    vectors_path, uids_path = backbones.vectors_paths("derm_foundation", "fake")
+    np.save(vectors_path, np.ones((2, 6144), dtype=np.float32))
+    frame[["uid"]].to_csv(uids_path, index=False)
+    assert backbones.cached_vectors("derm_foundation", frame, "fake").shape == (2, 6144)
+
+
+def test_derm_foundation_input_is_the_centred_square(tmp_path):
+    """The TensorFlow script cuts the centred square, as the other backbones do."""
+    import importlib.util
+    import io
+    from pathlib import Path
+
+    script = Path(__file__).resolve().parents[1] / "tf" / "embed_derm_foundation.py"
+    spec = importlib.util.spec_from_file_location("embed_derm_foundation", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # TensorFlow is imported only inside main()
+    image = np.zeros((450, 600, 3), dtype=np.uint8)
+    image[:, 75:525] = 255  # white exactly where the centred square is
+    Image.fromarray(image).save(tmp_path / "wide.jpg", quality=100)
+    with Image.open(io.BytesIO(module.centred_square_png(tmp_path / "wide.jpg"))) as square:
+        assert square.size == (450, 450)
+        assert np.asarray(square).mean() > 250  # only the white part is kept

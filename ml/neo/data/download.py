@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import shutil
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -62,6 +63,15 @@ def is_complete(remote: RemoteFile, folder: Path) -> bool:
     return path.is_file() and path.stat().st_size == remote.size and checksum_matches(path, remote)
 
 
+def _hugging_face_token(url: str) -> str | None:
+    """The token saved by ``hf auth login``, for files on huggingface.co only (gated models)."""
+    if urllib.parse.urlparse(url).hostname != "huggingface.co":
+        return None
+    from huggingface_hub import get_token
+
+    return get_token()
+
+
 def download_file(remote: RemoteFile, folder: Path, verbose: bool = True) -> Path:
     """Download one file into ``folder`` and verify it. Returns the final path."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -75,7 +85,12 @@ def download_file(remote: RemoteFile, folder: Path, verbose: bool = True) -> Pat
     digest, expected = _hasher(remote.checksum, remote.size)
     done = 0
     next_report = 0.1
+    target.parent.mkdir(parents=True, exist_ok=True)  # names may contain a sub-folder
     request = urllib.request.Request(remote.url, headers={"User-Agent": USER_AGENT})
+    token = _hugging_face_token(remote.url)
+    if token:
+        # Not forwarded on redirects: the token goes to huggingface.co only.
+        request.add_unredirected_header("Authorization", f"Bearer {token}")
     with urllib.request.urlopen(request, timeout=60) as response, partial.open("wb") as out:
         while chunk := response.read(CHUNK):
             out.write(chunk)
