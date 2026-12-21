@@ -818,6 +818,8 @@ def _plain(value):
     """Turn numpy scalars and NaN (``max_depth=None`` in a table) back into plain values."""
     if value is None or (isinstance(value, float) and np.isnan(value)):
         return None
+    if isinstance(value, np.bool_):  # a yes/no setting, e.g. TabPFN's balance_probabilities
+        return bool(value)
     if isinstance(value, np.integer):
         return int(value)
     if isinstance(value, np.floating):

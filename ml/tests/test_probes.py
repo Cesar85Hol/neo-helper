@@ -244,3 +244,13 @@ def test_tabpfn_refuses_tables_wider_than_it_was_built_for():
     vectors = np.zeros((14, probes.TABPFN_MAX_FEATURES + 1))
     with pytest.raises(ValueError, match="at most"):
         probes.TabPFNHead().fit(vectors, np.repeat(CLASSES, 2))
+
+
+def test_settings_become_plain_values_that_json_can_write():
+    import json
+
+    values = [np.bool_(True), np.int64(3), np.float64(0.5), float("nan")]
+    plain = [probes._plain(v) for v in values]
+    assert plain == [True, 3, 0.5, None]
+    assert type(plain[0]) is bool
+    json.dumps(plain)
