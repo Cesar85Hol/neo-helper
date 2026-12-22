@@ -1,4 +1,11 @@
 backbone,head,settings,settings_tried,cv_balanced_log_loss,at_edge,learned_numbers,fit_seconds,predict_seconds
+derm_foundation,boosting,"{""learning_rate"": 0.1, ""max_depth"": 2, ""max_iter"": 50}",9,0.916,"max_depth,max_iter",2428,277.87,0.045
+derm_foundation,knn,"{""k"": 500, ""temperature"": 0.07}",18,0.973,,0,0.1,0.379
+derm_foundation,logistic,"{""C"": 0.0003}",8,0.8774,,43015,9.35,0.017
+derm_foundation,logistic_la,"{""C"": 0.001, ""tau"": 1}",24,0.833,,43015,6.9,0.012
+derm_foundation,mlp,"{""hidden"": 2048, ""input_dropout"": 0.5, ""epochs"": 15, ""learning_rate"": 3e-05, ""dropout"": 0.5, ""weight_decay"": 0.1}",24,0.9361,learning_rate,12599303,30.96,0.077
+derm_foundation,prototypes,"{""temperature"": 0.2}",6,1.2158,,43008,0.1,0.024
+derm_foundation,svm_rbf,"{""C"": 100, ""gamma_scale"": 0.125}",16,1.1691,"C,gamma_scale",21987,146.86,10.796
 dinov2_vitl14,boosting,"{""learning_rate"": 0.1, ""max_depth"": 2, ""max_iter"": 50}",9,1.1722,"max_depth,max_iter",2442,36.53,0.01
 dinov2_vitl14,knn,"{""k"": 500, ""temperature"": 0.07}",18,1.2206,,0,0.01,0.12
 dinov2_vitl14,logistic,"{""C"": 0.003}",8,0.8316,,7175,1.2,0.003
@@ -6,6 +13,7 @@ dinov2_vitl14,logistic_la,"{""C"": 0.01, ""tau"": 1}",24,0.7913,,7175,1.13,0.005
 dinov2_vitl14,mlp,"{""hidden"": 2048, ""input_dropout"": 0.5, ""epochs"": 30, ""learning_rate"": 0.0001, ""dropout"": 0.5, ""weight_decay"": 0.1}",24,0.837,,2113543,14.59,0.022
 dinov2_vitl14,prototypes,"{""temperature"": 0.2}",6,1.5067,,7168,0.01,0.002
 dinov2_vitl14,svm_rbf,"{""C"": 10, ""gamma_scale"": 0.125}",16,1.0484,gamma_scale,25095,69.46,7.09
+dinov2_vitl14,tabpfn,"{""balance_probabilities"": true, ""n_estimators"": 4}",2,0.9458,,0,3.32,584.13
 dinov2_vitl14+clsmean,logistic,"{""C"": 0.001}",8,0.8246,,14343,1.58,0.004
 dinov2_vitl14+clsmean,logistic_la,"{""C"": 0.01, ""tau"": 1}",24,0.7746,,14343,1.72,0.003
 dinov2_vitl14+clsmean,mlp,"{""hidden"": 2048, ""input_dropout"": 0.5, ""epochs"": 15, ""learning_rate"": 0.0001, ""dropout"": 0.5, ""weight_decay"": 0.1}",24,0.846,,4210695,10.95,0.028
@@ -19,6 +27,7 @@ panderm_large,logistic_la,"{""C"": 0.03, ""tau"": 1}",24,0.5975,,7175,1.74,0.004
 panderm_large,mlp,"{""hidden"": 4096, ""input_dropout"": 0.2, ""epochs"": 15, ""learning_rate"": 0.0001, ""dropout"": 0.5, ""weight_decay"": 0.1}",24,0.6681,,4227079,12.81,0.032
 panderm_large,prototypes,"{""temperature"": 0.2}",6,1.3327,,7168,0.01,0.002
 panderm_large,svm_rbf,"{""C"": 30, ""gamma_scale"": 0.125}",16,0.8102,gamma_scale,19653,46.81,5.397
+panderm_large,tabpfn,"{""balance_probabilities"": true, ""n_estimators"": 4}",2,0.7139,,0,2.49,580.157
 panderm_large+clsmean,logistic,"{""C"": 0.003}",8,0.6174,,14343,1.95,0.005
 panderm_large+clsmean,logistic_la,"{""C"": 0.01, ""tau"": 1}",24,0.5776,,14343,2.02,0.006
 panderm_large+clsmean,mlp,"{""hidden"": 4096, ""input_dropout"": 0.5, ""epochs"": 15, ""learning_rate"": 0.0001, ""dropout"": 0.5, ""weight_decay"": 0.1}",24,0.6484,,8421383,26.28,0.069
