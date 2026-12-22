@@ -463,3 +463,28 @@
 1. Cesar legge e unisce la pull request di P4d.
 2. **P4c, Derm Foundation**, con tutte le teste già pronte.
 3. TabPFN-2.5: prima la licenza, poi il permesso per il download.
+
+## 2026-12-20 / 22 — M2, pacchetto P4c: Derm Foundation e TabPFN-2.5
+- **Preparazione:**
+  - Lette le condizioni di Derm Foundation (Health AI Developer Foundations) e la licenza di TabPFN-2.5 (v1.1, solo ricerca non commerciale).
+  - Cesar ha creato un token di sola lettura su Hugging Face e ha fatto il login sul Mac. Il token non è mai passato dalla chat: il downloader lo legge dal Mac e lo manda solo a huggingface.co.
+  - Con il permesso di Cesar: installati `tabpfn` nell'ambiente ML e TensorFlow 2.22 in un **secondo ambiente**, `~/.venvs/neo-helper-tf` (`ml/tf/`). Scaricati Derm Foundation (1,53 GB) e TabPFN (43 MB), impronte verificate.
+- **Derm Foundation:**
+  - Studiando il grafo del modello ho visto che porta da solo le immagini a 448 × 448 **deformandole**. Lo script `ml/tf/embed_derm_foundation.py` prima ritaglia il quadrato centrale, come per gli altri backbone.
+  - Vettori di 6.144 numeri, calcolati sul processore in **8 ore e 41 minuti**. In `neo` è un "backbone esterno": i suoi vettori si leggono come gli altri.
+  - Risultati: con logit adjustment 0,755, **3 punti sotto PanDerm**. Con logistica e MLP PanDerm è avanti nel 99% dei rimescolamenti. Con **kNN e prototipi invece vince Derm Foundation** (+0,034 e +0,076).
+  - Possibile sovrapposizione con il dataset australiano ⚠️: su rosendahl Derm Foundation è il peggiore dei tre backbone, quindi un vantaggio da memoria non si vede.
+- **TabPFN-2.5:**
+  - Testa nuova `tabpfn`, solo per vettori fino a 2.000 numeri (PanDerm, DINOv2).
+  - Il primo giro si è fermato alla fine: un'impostazione sì/no non si poteva scrivere nella tabella. Corretto con un test, e rilanciato.
+  - Risultati: PanDerm 0,790, DINOv2 0,688. È **alla pari con la logistica**, con AUC di malignità un po' peggiore e probabilità meno oneste.
+- **Lavori lunghi:** sempre nel pannello Terminale (schede «P4c Derm Foundation» e «P4c TabPFN») con la percentuale. Il Mac è rimasto acceso grazie a `caffeinate`.
+- **Documenti:**
+  - riassunto [19_riassunto_M2_P4c.md](19_riassunto_M2_P4c.md), con due Word nuovi: `M2_P4c_derm_foundation_tabpfn.docx` e `M2_P4c_schede_del_codice.docx`;
+  - README di `ml/` aggiornati nelle tre lingue (`tf/`, `probes`, `head_study`);
+  - dashboard rigenerata con il nuovo passo, i test, la storia, le decisioni e i punti aperti. 126 test superati.
+
+### Prossimi passi
+1. Cesar legge e unisce la pull request di P4c.
+2. Chiusura di P4: scegliere il riferimento per M3 (PanDerm + logit adjustment, con la testa ad attenzione come candidata) ed eventualmente allargare le griglie al bordo.
+3. P5: test esterni.

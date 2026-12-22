@@ -387,7 +387,7 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     print("Paired comparisons (same images, paired bootstrap by lesion)...", flush=True)
-    all_keys = sorted(key + suffix for key in backbones.BACKBONES for suffix in FEATURES.values())
+    all_keys = sorted(key + suffix for key in backbones.all_keys() for suffix in FEATURES.values())
     pairs = pairs_to_compare(all_keys, list(probes.PROBES))
     paired = pd.DataFrame(paired_rows(frame, args.dataset, args.bootstrap, pairs)).round(4)
     table = RESULTS_DIR / f"heads_{args.dataset}_paired.csv"

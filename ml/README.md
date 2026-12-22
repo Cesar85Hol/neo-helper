@@ -90,11 +90,14 @@ Datasets, licences and the registry format are described in [data/README.md](dat
 | `neo/data/` | dataset catalogue, downloads, data registry, duplicate search, split by lesion (`neo-data`) |
 | `neo/concepts.py` | MONET concept scores (image and text in the same vector space) |
 | `neo/plots.py` | chart helpers with one colour-blind-safe style |
-| `neo/backbones.py` | frozen backbones (ResNet-50, ViT-B/16, DINOv2, PanDerm): loading, image preparation, vectors saved once |
+| `neo/backbones.py` | frozen backbones (ResNet-50, ViT-B/16, DINOv2, PanDerm): loading, image preparation, vectors saved once; Derm Foundation as an external backbone whose vectors come from `tf/` |
 | `neo/panderm.py` | PanDerm checkpoint translated into timm's ViT-L/16 and loaded strictly (the authors' code is not copied: ND licence) |
 | `neo/heads.py` | linear head: standardisation + logistic regression, C chosen by cross-validation by lesion |
 | `neo/metrics.py` | metrics with confidence intervals (bootstrap by lesion) |
 | `neo/baseline.py` | baselines on validation, by subgroup, recorded in MLflow (`neo-baseline`) |
+| `neo/probes.py` | catalogue of heads (logistic, MLP, kNN, SVM, boosting, attentive probe, TabPFN-2.5) and the choice of their settings |
+| `neo/head_study.py` | comparison of the heads on validation, with paired bootstrap (`neo-heads`) |
+| `tf/` | separate TensorFlow environment (`~/.venvs/neo-helper-tf`) and the script that computes the Derm Foundation vectors (package P4c) |
 | `results/` | summary tables of the baselines (validation only) |
 | `notebooks/` | analysis notebooks, committed without outputs |
 | `splits/` | published train / validation / test splits (never regenerated) |
@@ -106,6 +109,8 @@ Datasets, licences and the registry format are described in [data/README.md](dat
 | Show the datasets and what is on disk | `uv run neo-data list` |
 | Compute the image vectors of the backbones | `uv run neo-data embed ham10000` |
 | Train and measure the baselines on validation | `uv run neo-baseline ham10000` |
+| Compare the heads on validation | `uv run neo-heads ham10000` |
+| Compute the Derm Foundation vectors (TensorFlow, CPU, about 9 hours) | `UV_PROJECT_ENVIRONMENT="$HOME/.venvs/neo-helper-tf" uv run --project tf python tf/embed_derm_foundation.py ham10000` |
 | Look at the runs in MLflow | `uv run mlflow ui --backend-store-uri "sqlite:///$HOME/neo-helper-data/mlruns/mlflow.db"` |
 | Add a library | `uv add name` |
 | Add a development tool | `uv add --dev name` |

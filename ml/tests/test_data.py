@@ -115,6 +115,25 @@ def test_download_with_wrong_checksum_is_rejected(tmp_path):
     assert list(folder.iterdir()) == []
 
 
+def test_download_into_a_sub_folder(tmp_path):
+    """A TensorFlow model keeps its weights in variables/: the sub-folder is created."""
+    remote = local_remote(tmp_path, b"weights", name="variables/variables.index")
+    path = download_file(remote, tmp_path / "dest", verbose=False)
+    assert path == tmp_path / "dest" / "variables" / "variables.index"
+    assert path.read_bytes() == b"weights"
+
+
+def test_hugging_face_token_goes_only_to_hugging_face(monkeypatch):
+    import huggingface_hub
+
+    from neo.data.download import _hugging_face_token
+
+    monkeypatch.setattr(huggingface_hub, "get_token", lambda: "secret")
+    assert _hugging_face_token("https://huggingface.co/google/derm-foundation/x") == "secret"
+    assert _hugging_face_token("https://dataverse.harvard.edu/api/access/datafile/1") is None
+    assert _hugging_face_token("https://huggingface.co.example.com/x") is None
+
+
 def test_zip_extraction(tmp_path):
     archive = tmp_path / "ok.zip"
     with zipfile.ZipFile(archive, "w") as bundle:

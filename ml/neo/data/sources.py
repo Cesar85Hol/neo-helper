@@ -336,6 +336,81 @@ PANDERM_LARGE = Source(
     ),
 )
 
+_DERM = (
+    "https://huggingface.co/google/derm-foundation/resolve/a16a6ab4f87888948fe248136e697ed28146a1c6"
+)
+
+# Derm Foundation (Google Health AI Developer Foundations): a BiT-M ResNet101x3
+# (TensorFlow SavedModel) that turns a 448 x 448 image into 6,144 numbers.
+# Gated on Hugging Face: the downloader sends the user's Hugging Face token
+# (saved by `hf auth login`). The precomputed SCIN embeddings in the same
+# repository are not needed and are left out. The weights are not redistributed.
+DERM_FOUNDATION = Source(
+    key="derm_foundation",
+    title="Derm Foundation v1.0.0 (Google), BiT-M ResNet101x3, TensorFlow SavedModel",
+    license="Health AI Developer Foundations terms of use",
+    license_url="https://developers.google.com/health-ai-developer-foundations/terms",
+    doi="",
+    landing_page="https://huggingface.co/google/derm-foundation",
+    version="Hugging Face revision a16a6ab (2025-04-01)",
+    checked="2026-12-20",
+    folder="weights",
+    files=(
+        RemoteFile(
+            "saved_model.pb",
+            f"{_DERM}/saved_model.pb",
+            2383792,
+            "sha256:1db03fd43d13dcca700c619919c010ce48df9b6d77a9bd7c63a3b82863f150a4",
+        ),
+        RemoteFile(
+            "fingerprint.pb",
+            f"{_DERM}/fingerprint.pb",
+            56,
+            "sha256:27a91ac2afe8988dff685355122b52568d460e94c52faeac32b7efe727ff8703",
+        ),
+        RemoteFile(
+            "variables/variables.index",
+            f"{_DERM}/variables/variables.index",
+            5609,
+            "gitsha1:855198b39d95dc006c934debaaaedc309c483436",
+        ),
+        RemoteFile(
+            "variables/variables.data-00000-of-00001",
+            f"{_DERM}/variables/variables.data-00000-of-00001",
+            1527205032,
+            "sha256:7985393a5d772935bd861d3b803fe2c0ec032d07f08e0aef579d78b529ffd720",
+        ),
+    ),
+)
+
+_TABPFN = (
+    "https://huggingface.co/Prior-Labs/tabpfn_2_5/resolve/6c45f3a6d0d07c6c5f62572e04a0c2929de91b8b"
+)
+
+# TabPFN-2.5 (Prior Labs, arXiv 2511.08667): a transformer that classifies a
+# table in one forward pass, without training. Only the default classifier
+# checkpoint is downloaded. Licence: research and evaluation only, no
+# commercial or production use, also of its outputs.
+TABPFN_25 = Source(
+    key="tabpfn_2_5",
+    title="TabPFN-2.5 default classifier checkpoint (Prior Labs)",
+    license="TabPFN-2.5 License v1.1 (non-commercial)",
+    license_url="https://huggingface.co/Prior-Labs/tabpfn_2_5/blob/main/LICENSE",
+    doi="10.48550/arXiv.2511.08667",
+    landing_page="https://huggingface.co/Prior-Labs/tabpfn_2_5",
+    version="Hugging Face revision 6c45f3a (2026-03-24)",
+    checked="2026-12-20",
+    folder="weights",
+    files=(
+        RemoteFile(
+            "tabpfn-v2.5-classifier-v2.5_default.ckpt",
+            f"{_TABPFN}/tabpfn-v2.5-classifier-v2.5_default.ckpt",
+            42935499,
+            "sha256:5d7170e2d3af01f9c501bb09ec3bd12e9944f8604de18002c647873c6ec04a12",
+        ),
+    ),
+)
+
 SOURCES: dict[str, Source] = {
     s.key: s
     for s in (
@@ -346,6 +421,8 @@ SOURCES: dict[str, Source] = {
         VIT_BASE_IN21K,
         DINOV2_VITL14,
         PANDERM_LARGE,
+        DERM_FOUNDATION,
+        TABPFN_25,
     )
 }
 

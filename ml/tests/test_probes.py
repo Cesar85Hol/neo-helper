@@ -9,11 +9,17 @@ from neo import head_study, metrics, probes
 from tests.test_baseline import CLASSES, fake_frame, separable_vectors
 
 # On 210 invented vectors the real MLP settings make only a few updates; these learn quickly.
-QUICK = {"mlp": {"hidden": 64, "epochs": 100, "learning_rate": 1e-3}}
+QUICK = {
+    "mlp": {"hidden": 64, "epochs": 100, "learning_rate": 1e-3},
+    "tabpfn": {"n_estimators": 1, "device": "cpu"},
+}
+HAS_TABPFN = probes.tabpfn_weights().is_file()
 
 
 @pytest.mark.parametrize("name", sorted(set(probes.PROBES) - probes.TOKEN_HEADS))
 def test_every_head_gives_probabilities_and_learns(name):
+    if name == "tabpfn" and not HAS_TABPFN:
+        pytest.skip("TabPFN-2.5 weights not downloaded")
     vectors, diagnosis, _ = separable_vectors(per_class=30)
     probe = probes.PROBES[name]
     settings = QUICK.get(name, probe.settings()[0])
@@ -232,3 +238,19 @@ def test_vector_heads_and_token_heads_are_not_mixed():
         head_study.main(["ham10000", "--heads", "attentive", "--no-mlflow"])
     with pytest.raises(SystemExit):
         head_study.main(["ham10000", "--features", "tokens", "--heads", "mlp", "--no-mlflow"])
+
+
+def test_tabpfn_refuses_tables_wider_than_it_was_built_for():
+    vectors = np.zeros((14, probes.TABPFN_MAX_FEATURES + 1))
+    with pytest.raises(ValueError, match="at most"):
+        probes.TabPFNHead().fit(vectors, np.repeat(CLASSES, 2))
+
+
+def test_settings_become_plain_values_that_json_can_write():
+    import json
+
+    values = [np.bool_(True), np.int64(3), np.float64(0.5), float("nan")]
+    plain = [probes._plain(v) for v in values]
+    assert plain == [True, 3, 0.5, None]
+    assert type(plain[0]) is bool
+    json.dumps(plain)
