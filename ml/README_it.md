@@ -90,11 +90,14 @@ Dataset, licenze e formato del registro sono descritti in [data/README_it.md](da
 | `neo/data/` | catalogo dei dataset, download, registro dati, ricerca dei duplicati, divisione per lesione (`neo-data`) |
 | `neo/concepts.py` | punteggi dei concetti con MONET (immagini e parole nello stesso spazio di vettori) |
 | `neo/plots.py` | funzioni per i grafici, con un unico stile leggibile anche da chi è daltonico |
-| `neo/backbones.py` | backbone congelati (ResNet-50, ViT-B/16, DINOv2, PanDerm): caricamento, preparazione delle immagini, vettori salvati una volta |
+| `neo/backbones.py` | backbone congelati (ResNet-50, ViT-B/16, DINOv2, PanDerm): caricamento, preparazione delle immagini, vettori salvati una volta; Derm Foundation come backbone esterno, con i vettori calcolati in `tf/` |
 | `neo/panderm.py` | checkpoint di PanDerm tradotto nel ViT-L/16 di timm e caricato in modo rigoroso (il codice degli autori non è copiato: licenza ND) |
 | `neo/heads.py` | testa lineare: standardizzazione + regressione logistica, C scelto con validazione incrociata per lesione |
 | `neo/metrics.py` | metriche con intervalli di confidenza (bootstrap per lesione) |
 | `neo/baseline.py` | linee di base sulla validazione, per sottogruppo, registrate in MLflow (`neo-baseline`) |
+| `neo/probes.py` | catalogo delle teste (logistica, MLP, kNN, SVM, boosting, testa ad attenzione, TabPFN-2.5) e scelta delle loro impostazioni |
+| `neo/head_study.py` | confronto delle teste sulla validazione, con bootstrap appaiato (`neo-heads`) |
+| `tf/` | ambiente TensorFlow separato (`~/.venvs/neo-helper-tf`) e script che calcola i vettori di Derm Foundation (pacchetto P4c) |
 | `results/` | tabelle riassuntive delle linee di base (solo validazione) |
 | `notebooks/` | notebook di analisi, salvati senza risultati |
 | `splits/` | divisioni training / validazione / test pubblicate (non si rigenerano) |
@@ -106,6 +109,8 @@ Dataset, licenze e formato del registro sono descritti in [data/README_it.md](da
 | Vedere i dataset e cosa c'è su disco | `uv run neo-data list` |
 | Calcolare i vettori delle immagini con i backbone | `uv run neo-data embed ham10000` |
 | Addestrare e misurare le linee di base sulla validazione | `uv run neo-baseline ham10000` |
+| Confrontare le teste sulla validazione | `uv run neo-heads ham10000` |
+| Calcolare i vettori di Derm Foundation (TensorFlow, processore, circa 9 ore) | `UV_PROJECT_ENVIRONMENT="$HOME/.venvs/neo-helper-tf" uv run --project tf python tf/embed_derm_foundation.py ham10000` |
 | Guardare le prove in MLflow | `uv run mlflow ui --backend-store-uri "sqlite:///$HOME/neo-helper-data/mlruns/mlflow.db"` |
 | Aggiungere una libreria | `uv add nome` |
 | Aggiungere uno strumento di sviluppo | `uv add --dev nome` |

@@ -132,3 +132,9 @@ build "M2_P4d_teste_risultati.docx" "Milestone 2, pacchetto 4d — oltre la test
 
 build "M2_P4d_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P4d)" \
   docs/14_schede_codice_M2.md
+
+build "M2_P4c_derm_foundation_tabpfn.docx" "Milestone 2, pacchetto 4c — Derm Foundation e TabPFN-2.5" \
+  docs/19_riassunto_M2_P4c.md
+
+build "M2_P4c_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P4c)" \
+  docs/14_schede_codice_M2.md

@@ -24,6 +24,7 @@ Il codice è organizzato a strati, come una casa.
 
 - **Le fondamenta** non dipendono da nessun altro file: dicono dove stanno i dati (`paths`), su quale processore si calcola (`device`), quali file scaricare (`sources`), come si divide il dataset (`split`), come si misura il bordo nero (`artifacts`), come si disegnano i grafici (`plots`).
 - **Il piano di mezzo** usa le fondamenta: scaricare e verificare (`download`), il registro dati (`registry`), i duplicati (`duplicates`), i punteggi di MONET (`concepts`), il controllo dell'ambiente (`check`).
+- **Accanto alla casa, da P4c,** c'è un piccolo ambiente separato per TensorFlow (`ml/tf/`): calcola i vettori di Derm Foundation e li lascia nella cartella dei dati, dove il resto del codice li trova.
 - **Il piano alto** mette insieme i pezzi per un dataset preciso: `ham10000`.
 - **Il tetto** sono i comandi: `neo-data` (`cli`) per i dati, `neo-baseline` (`baseline`) per le linee di base e `neo-heads` (`head_study`) per il confronto tra teste. Sono la porta d'ingresso. Quando si scrive `neo-data split ham10000`, è `cli` che chiama il modulo della divisione.
 
@@ -49,7 +50,7 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 ### `neo/data/sources.py` — il catalogo
 - **A cosa serve:** è l'elenco di tutto ciò che si può scaricare. Per ogni dataset o modello: titolo, licenza, DOI, versione e, per ogni file, indirizzo, dimensione e **impronta digitale** (il checksum).
 - **Perché le impronte sono scritte qui:** sono state lette dagli archivi una volta e fissate. Un file scaricato è accettato solo se la sua impronta coincide: così tutti lavorano esattamente sugli stessi file.
-- **Contenuto oggi:** HAM10000 (dal Dataverse di Harvard), annotazioni di Chanda (da Figshare), pesi di MONET e dei tre backbone liberi di P4 (da Hugging Face, versione fissata). I file sono divisi in gruppi: "core" è quello essenziale, gli altri (maschere, test ISIC 2018, studio con i lettori) si scaricano su richiesta.
+- **Contenuto oggi:** HAM10000 (dal Dataverse di Harvard), annotazioni di Chanda (da Figshare), pesi di MONET e dei backbone di P4 (da Hugging Face, versione fissata). Da P4c anche **Derm Foundation** di Google (quattro file, 1,53 GB, in formato TensorFlow) e il file di **TabPFN-2.5** (43 MB). I file sono divisi in gruppi: "core" è quello essenziale, gli altri (maschere, test ISIC 2018, studio con i lettori) si scaricano su richiesta.
 - **Test:** `test_data.py` controlla che ogni voce sia completa e che senza opzioni si scarichi solo il gruppo essenziale.
 
 ### `neo/data/split.py` — la divisione per lesione
@@ -86,9 +87,11 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
   
   Così un download interrotto non sembra mai completo.
 - **Tre tipi di impronta:** MD5 (Dataverse e Figshare), SHA-256 (pesi su Hugging Face) e impronta git (file piccoli su Hugging Face).
+- **Modelli con accesso controllato (P4c):** alcuni modelli su Hugging Face si scaricano solo dopo aver accettato le condizioni, come Derm Foundation. Per questi il programma usa il **token** salvato sul Mac con `hf auth login`. Il token non passa mai dalla chat né dal codice. Viene mandato **solo** a huggingface.co, e non viene inoltrato se il server rimanda a un altro indirizzo.
+- **Sotto-cartelle:** un modello TensorFlow tiene i pesi in una cartella `variables/`; il programma la crea da solo.
 - **Estrazione sicura degli zip:** prima di estrarre controlla ogni percorso dentro lo zip; se uno provasse a scrivere fuori dalla cartella di destinazione, l'estrazione si ferma. È una protezione standard per file presi da internet.
 - **Funzioni:** `download_file`, `is_complete`, `checksum_matches`, `extract_zip`, `free_space` (spazio libero sul disco), `human_size` (scrive "1,37 GB" invece di un numero lunghissimo).
-- **Test:** sei test in `test_data.py`, tra cui un file corrotto che deve essere rifiutato e uno zip "malevolo" che deve essere bloccato.
+- **Test:** otto test in `test_data.py`, tra cui un file corrotto che deve essere rifiutato, uno zip "malevolo" che deve essere bloccato e, da P4c, il download in una sotto-cartella e il token mandato solo a huggingface.co (anche un indirizzo truccato come `huggingface.co.example.com` non lo riceve).
 
 ### `neo/data/registry.py` — il registro dati
 - **A cosa serve:** definisce il **registro**, la tabella comune a tutti i dataset: una riga per immagine e sempre le stesse 23 colonne. Tutto ciò che viene dopo legge solo il registro, quindi aggiungere un dataset vuol dire solo scrivere un convertitore.
@@ -125,9 +128,10 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **Due modi di caricare i pesi:** per i tre modelli liberi timm legge da solo il file `model.safetensors`. Per PanDerm il file è quello degli autori, con nomi diversi: lo traduce il modulo `panderm.py`, nella scheda qui sotto.
 - **Quanto ci vuole:** sulla GPU del Mac, per 10.015 immagini, 75 secondi con ResNet-50, due minuti e mezzo con ViT-B/16, 11 minuti con DINOv2, 8 minuti e mezzo con PanDerm.
 - **I tasselli (P4d):** per i vision transformer `embed_tokens` salva anche il token di classe insieme alla media dei tasselli (2 × 1.024 numeri), e su richiesta **tutti** i tasselli di ogni immagine in mezza precisione: 197 per PanDerm, 257 per DINOv2. Sono circa 4 e 5 GB. `cached_tokens` li calcola una volta sola, `load_tokens` li apre dal disco senza leggerli tutti in memoria. La ResNet non ha tasselli: se glieli si chiede, si ferma con un messaggio chiaro.
+- **Backbone esterni (P4c):** Derm Foundation è un modello TensorFlow e non gira in questo ambiente. È registrato come **backbone esterno**: i suoi vettori li calcola uno script a parte (scheda `ml/tf/embed_derm_foundation.py`) e li salva nello stesso formato. Qui `cached_vectors` li legge come quelli degli altri; se mancano, si ferma e dice quale comando lanciare. `all_keys` elenca tutti i backbone, interni ed esterni, ed è quello che usa `neo-heads`.
 - **L'avanzamento:** durante i calcoli lunghi stampa una riga come `[ 42%] 4200 / 10015 images, about 3 min left`.
 - **Un dato che fa capire il metodo:** DINOv2 ha circa 303 milioni di pesi congelati, mentre la testa ne ha 7.175. Si addestra circa un peso ogni 42.000.
-- **Test:** quindici test in `test_backbones.py`: dimensione dei vettori e numero di parametri, tasselli e blocchi, i quattro stadi della ResNet, il congelamento, il ritaglio a 224, il messaggio se mancano i pesi, che i pesi veri sostituiscano davvero quelli casuali, che i vettori escano nello stesso ordine delle immagini, e che quelli salvati si riusino solo per le stesse immagini. Con PanDerm i test diventano diciassette, perché due sono ripetuti per ogni backbone. P4d ne aggiunge tre: il token di classe salvato con la media è identico al vettore delle baseline, i tasselli si salvano e si riusano, e la ResNet rifiuta di dare tasselli.
+- **Test:** quindici test in `test_backbones.py`: dimensione dei vettori e numero di parametri, tasselli e blocchi, i quattro stadi della ResNet, il congelamento, il ritaglio a 224, il messaggio se mancano i pesi, che i pesi veri sostituiscano davvero quelli casuali, che i vettori escano nello stesso ordine delle immagini, e che quelli salvati si riusino solo per le stesse immagini. Con PanDerm i test diventano diciassette, perché due sono ripetuti per ogni backbone. P4d ne aggiunge tre: il token di classe salvato con la media è identico al vettore delle baseline, i tasselli si salvano e si riusano, e la ResNet rifiuta di dare tasselli. P4c ne aggiunge altri tre: un backbone esterno senza vettori spiega come ottenerli, i suoi vettori salvati si leggono come gli altri, e lo script di Derm Foundation ritaglia proprio il quadrato centrale.
 
 ### `neo/panderm.py` — tradurre PanDerm per timm (P4b)
 - **A cosa serve:** PanDerm è un ViT-Large addestrato su più di 2 milioni di immagini di pelle. Gli autori pubblicano i pesi e il loro codice, ma il codice ha una licenza "senza modifiche" (CC BY-NC-ND): non possiamo copiarlo nel progetto. Allora prendiamo il ViT-L/16 di timm, che ha gli stessi strati con altri nomi, e ci versiamo dentro i pesi di PanDerm.
@@ -171,7 +175,8 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
   - i prototipi, un caso medio per classe;
   - la SVM con un confine curvo;
   - il boosting di piccoli alberi;
-  - la **testa ad attenzione**, in due versioni.
+  - la **testa ad attenzione**, in due versioni;
+  - da P4c, **TabPFN-2.5**: un modello già addestrato su milioni di tabelle inventate. Non impara nulla dalle nostre immagini: riceve tutte le righe di addestramento come contesto e predice le nuove in un solo passaggio. Legge al massimo 2.000 numeri per riga e usa il file scaricato dal catalogo, senza mai andare su internet. Licenza solo per ricerca non commerciale.
 - **Come si scelgono le impostazioni:** la funzione `tune` prova ogni combinazione con 5 fold per lesione, dentro il solo addestramento. Tiene quella con la **log-loss bilanciata** più bassa: una misura che premia la risposta giusta e le probabilità oneste, con peso uguale per ogni classe. Ogni testa ha lo stesso budget, al massimo 24 combinazioni. Dopo ogni fold chiama una funzione che stampa l'avanzamento. Alla fine riaddestra la testa scelta su tutto l'addestramento.
 - **La testa ad attenzione:** non legge un solo vettore ma tutti i tasselli dell'immagine.
   - Impara alcune "domande", e ognuna dà un peso a ogni tassello: decide dove guardare.
@@ -191,7 +196,10 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
   - la testa ad attenzione impara e guarda proprio il tassello che contiene l'informazione;
   - la versione ridotta ha meno pesi;
   - la selezione delle immagini non copia la memoria;
-  - l'avanzamento viene riportato dopo ogni fold.
+  - l'avanzamento viene riportato dopo ogni fold;
+  - da P4c: TabPFN rifiuta vettori troppo lunghi, e le impostazioni sì/no si scrivono correttamente nella tabella (è l'errore che ha fermato il primo giro di TabPFN).
+
+  Il test di TabPFN con il modello vero si salta se il file non è scaricato.
 
 ### `neo/check.py` — il controllo dell'ambiente
 - **A cosa serve:** è il comando `neo-check`. Stampa le versioni dei programmi, i motori disponibili e la cartella dei dati, poi fa una prova: costruisce un piccolo modello e trasforma 10 immagini finte in vettori.
@@ -251,6 +259,15 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
   - non si mescolano teste per vettori e teste per tasselli.
 - **Come provarlo:** `neo-heads ham10000 --backbones panderm_large --heads logistic,logistic_la` richiede pochi minuti.
 
+## L'ambiente TensorFlow (P4c)
+
+### `ml/tf/embed_derm_foundation.py` — i vettori di Derm Foundation
+- **A cosa serve:** trasforma ogni immagine del registro in un vettore di 6.144 numeri con Derm Foundation, il modello di base per la pelle di Google.
+- **Perché è separato:** il modello è in TensorFlow, mentre tutto il resto del progetto è in PyTorch. Le due librerie insieme nello stesso ambiente creano conflitti. Per questo c'è un secondo ambiente, `~/.venvs/neo-helper-tf`, descritto in `ml/tf/pyproject.toml`. Lo script è l'unico ponte: scrive i vettori nella cartella `embeddings/` nello stesso formato degli altri backbone.
+- **Come prepara l'immagine:** il modello vuole un PNG e lo porta da solo a 448 × 448 pixel, ma **deformandolo** se non è quadrato. Lo script prima ritaglia il **quadrato centrale**, come facciamo per tutti gli altri backbone, poi lo manda come PNG senza perdite.
+- **Quanto ci vuole:** TensorFlow sul Mac usa solo il processore: 8 ore e 41 minuti per 10.015 immagini. Stampa la percentuale ogni 160 immagini. Con `--limit` si prova su poche immagini per misurare il tempo.
+- **Test:** `test_backbones.py` controlla che il ritaglio tenga proprio il quadrato centrale, senza bisogno di TensorFlow.
+
 ## Il notebook
 
 ### `ml/notebooks/01_eda_ham10000.ipynb` — guardare i dati
@@ -277,7 +294,7 @@ Deciso da Cesar il 28 novembre 2026: tre strumenti insieme.
 ## Numeri a oggi
 | Voce | Valore |
 |------|--------|
-| File di codice | 22 |
-| Righe di codice | circa 3.900 |
-| Test | 118, tutti superati |
+| File di codice | 23 |
+| Righe di codice | circa 4.200 |
+| Test | 126, tutti superati |
 | Comandi | `neo-check`, `neo-data` con 8 sottocomandi, `neo-baseline`, `neo-heads` |
