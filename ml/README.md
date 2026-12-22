@@ -41,6 +41,7 @@ Runs the tests. Each test is listed by name with its result (`PASSED`, `FAILED` 
 | `tests/test_artifacts.py` | dark corners: none on a full-frame picture, present with a round field of view, smaller with a wider opening, not triggered by a dark lesion in the centre |
 | `tests/test_backbones.py` | every backbone has pinned, verified weights; vector size and number of parameters; patches and blocks of the vision transformers; four stages of ResNet-50; backbones frozen; images prepared as a 224 × 224 square; clear message when the weights are missing; real weights loaded; one vector per image in order; saved vectors reused only for the same images |
 | `tests/test_baseline.py` | malignancy score, specificity at fixed sensitivity and partial AUC on hand-computed examples; bootstrap draws whole lesions and is reproducible; linear head learns separable classes; cross-validation never splits a lesion; the test part is never used; all subgroups reported; runs recorded in MLflow |
+| `tests/test_cpu_timing.py` | processor timings: head settings read from the table, backbones timed in batches and one case at a time, attentive head extrapolated to all epochs and networks |
 | `tests/test_panderm.py` | PanDerm translation on a small ViT: same weights back, attention bias q-zeros-v, loading stops on a missing or wrong-shaped weight, sine-cosine positions, real checkpoint positions |
 
 The tests never use the network or the real datasets: they work on small fake files in a temporary folder.
@@ -97,6 +98,7 @@ Datasets, licences and the registry format are described in [data/README.md](dat
 | `neo/baseline.py` | baselines on validation, by subgroup, recorded in MLflow (`neo-baseline`) |
 | `neo/probes.py` | catalogue of heads (logistic, MLP, kNN, SVM, boosting, attentive probe, TabPFN-2.5) and the choice of their settings |
 | `neo/head_study.py` | comparison of the heads on validation, with paired bootstrap (`neo-heads`) |
+| `neo/cpu_timing.py` | processor-only timings of the backbones and heads, for RQ6 (`neo-timing`) |
 | `tf/` | separate TensorFlow environment (`~/.venvs/neo-helper-tf`) and the script that computes the Derm Foundation vectors (package P4c) |
 | `results/` | summary tables of the baselines (validation only) |
 | `notebooks/` | analysis notebooks, committed without outputs |
@@ -110,6 +112,7 @@ Datasets, licences and the registry format are described in [data/README.md](dat
 | Compute the image vectors of the backbones | `uv run neo-data embed ham10000` |
 | Train and measure the baselines on validation | `uv run neo-baseline ham10000` |
 | Compare the heads on validation | `uv run neo-heads ham10000` |
+| Time backbones and heads on the processor only (RQ6) | `uv run neo-timing ham10000 --threads 2` |
 | Compute the Derm Foundation vectors (TensorFlow, CPU, about 9 hours) | `UV_PROJECT_ENVIRONMENT="$HOME/.venvs/neo-helper-tf" uv run --project tf python tf/embed_derm_foundation.py ham10000` |
 | Look at the runs in MLflow | `uv run mlflow ui --backend-store-uri "sqlite:///$HOME/neo-helper-data/mlruns/mlflow.db"` |
 | Add a library | `uv add name` |
