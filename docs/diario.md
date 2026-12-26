@@ -488,3 +488,19 @@
 1. Cesar legge e unisce la pull request di P4c.
 2. Chiusura di P4: scegliere il riferimento per M3 (PanDerm + logit adjustment, con la testa ad attenzione come candidata) ed eventualmente allargare le griglie al bordo.
 3. P5: test esterni.
+
+## 2026-12-22 — M2, chiusura del pacchetto P4
+- Cesar ha unito la pull request di P4c (#42) e ha deciso di chiudere P4 **senza allargare le griglie** dove il valore migliore è al bordo: nessuna di quelle teste è vicina alle migliori.
+- **Tempi su sola CPU (RQ6):** nuovo comando `neo-timing` (`ml/neo/cpu_timing.py`, 4 test).
+  - PyTorch su questo Mac usa di serie 4 thread (i core veloci dell'M4). Due giri: 4 thread e 2 thread, per imitare un portatile modesto.
+  - PanDerm: 0,13 s per caso con 4 thread, 0,25 s con 2. La testa di riferimento si addestra in 1–2 secondi; la testa ad attenzione in circa 2,5–4,5 minuti (estrapolato da 2 epoche).
+  - La ResNet-50 sul processore è più lenta a gruppi di 32 che un'immagine alla volta: ricontrollato senza leggere le immagini, è reale.
+  - Limite: l'M4 è molto veloce; un PC economico sarà più lento. Da rimisurare in M5.
+- **Riferimento per M3:** PanDerm + logistica con logit adjustment (0,785, probabilità più oneste). Candidata: testa ad attenzione regolarizzata (0,828), da confermare in M3.1.
+- **Documenti:**
+  - riassunto finale [20_chiusura_M2_P4.md](20_chiusura_M2_P4.md), con due Word nuovi: `M2_P4_chiusura.docx` e `M2_P4_schede_del_codice_finali.docx`;
+  - roadmap con M2.4 spuntato, README nelle tre lingue, dashboard (P4 fatto, nuovo passo «Tempi su sola CPU»). 130 test superati.
+
+### Prossimi passi
+1. Cesar legge e unisce la pull request di chiusura; l'issue #14 si chiude con il merge.
+2. **P5, test esterni:** dataset esterni, i loro vettori con PanDerm e DINOv2, duplicati tra dataset.

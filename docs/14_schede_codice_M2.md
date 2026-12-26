@@ -26,7 +26,7 @@ Il codice è organizzato a strati, come una casa.
 - **Il piano di mezzo** usa le fondamenta: scaricare e verificare (`download`), il registro dati (`registry`), i duplicati (`duplicates`), i punteggi di MONET (`concepts`), il controllo dell'ambiente (`check`).
 - **Accanto alla casa, da P4c,** c'è un piccolo ambiente separato per TensorFlow (`ml/tf/`): calcola i vettori di Derm Foundation e li lascia nella cartella dei dati, dove il resto del codice li trova.
 - **Il piano alto** mette insieme i pezzi per un dataset preciso: `ham10000`.
-- **Il tetto** sono i comandi: `neo-data` (`cli`) per i dati, `neo-baseline` (`baseline`) per le linee di base e `neo-heads` (`head_study`) per il confronto tra teste. Sono la porta d'ingresso. Quando si scrive `neo-data split ham10000`, è `cli` che chiama il modulo della divisione.
+- **Il tetto** sono i comandi: `neo-data` (`cli`) per i dati, `neo-baseline` (`baseline`) per le linee di base e `neo-heads` (`head_study`) per il confronto tra teste e `neo-timing` (`cpu_timing`) per i tempi su processore. Sono la porta d'ingresso. Quando si scrive `neo-data split ham10000`, è `cli` che chiama il modulo della divisione.
 
 Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro → cercare i duplicati → dividere per lesione → controllare gli artefatti → guardare i dati nel notebook → calcolare i vettori → addestrare la testa e misurarla**.
 
@@ -268,6 +268,19 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **Quanto ci vuole:** TensorFlow sul Mac usa solo il processore: 8 ore e 41 minuti per 10.015 immagini. Stampa la percentuale ogni 160 immagini. Con `--limit` si prova su poche immagini per misurare il tempo.
 - **Test:** `test_backbones.py` controlla che il ritaglio tenga proprio il quadrato centrale, senza bisogno di TensorFlow.
 
+## La misura dei tempi (chiusura di P4)
+
+### `neo/cpu_timing.py` — il comando `neo-timing` (RQ6)
+- **A cosa serve:** risponde a una domanda della RQ6: un centro con un computer normale, senza scheda grafica, può usare il progetto? Misura tutto **sul solo processore**.
+- **Cosa misura:**
+  - per ogni backbone, i secondi per immagine a gruppi di 32 (come quando si prepara un dataset) e per **un caso alla volta** (come per un paziente in ambulatorio);
+  - per la testa di riferimento, PanDerm con logistica e logit adjustment, l'addestramento su tutte le immagini e la predizione;
+  - per la testa ad attenzione, un addestramento breve (2 epoche, una rete). Da questo **estrapola** l'addestramento completo (tutte le epoche, 3 reti), senza farlo davvero.
+- **Le impostazioni** delle teste non si scelgono di nuovo: si leggono dalla tabella scritta da `neo-heads`.
+- **Thread:** con `--threads 2` si usano meno parti del processore, per imitare un portatile modesto. La tabella `results/cpu_timing_ham10000.csv` tiene le righe di ogni numero di thread; ogni riga dice se il valore è **misurato** o **estrapolato**, e su che macchina.
+- **Cosa abbiamo scoperto:** con PanDerm un caso costa circa un quarto di secondo su 2 thread. La ResNet-50 sul processore è più lenta a gruppi grandi che un'immagine alla volta.
+- **Test:** quattro test in `test_cpu_timing.py`: le impostazioni lette dalla tabella, un backbone misurato nei due modi (con pesi casuali), la testa misurata in addestramento e predizione, e il calcolo dell'estrapolazione con un orologio finto.
+
 ## Il notebook
 
 ### `ml/notebooks/01_eda_ham10000.ipynb` — guardare i dati
@@ -294,7 +307,7 @@ Deciso da Cesar il 28 novembre 2026: tre strumenti insieme.
 ## Numeri a oggi
 | Voce | Valore |
 |------|--------|
-| File di codice | 23 |
-| Righe di codice | circa 4.200 |
-| Test | 126, tutti superati |
-| Comandi | `neo-check`, `neo-data` con 8 sottocomandi, `neo-baseline`, `neo-heads` |
+| File di codice | 24 |
+| Righe di codice | circa 4.450 |
+| Test | 130, tutti superati |
+| Comandi | `neo-check`, `neo-data` con 8 sottocomandi, `neo-baseline`, `neo-heads`, `neo-timing` |

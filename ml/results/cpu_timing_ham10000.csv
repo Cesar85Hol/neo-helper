@@ -1,0 +1,27 @@
+step,backbone,head,what,seconds,images,how,threads,machine,system,processor,cores,torch
+backbone,resnet50_in1k,,"seconds per image, batches of 32",0.0717,200,measured,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,resnet50_in1k,,seconds for one case (median),0.0184,20,measured,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,vit_base_in21k,,"seconds per image, batches of 32",0.0289,200,measured,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,vit_base_in21k,,seconds for one case (median),0.0443,20,measured,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,dinov2_vitl14,,"seconds per image, batches of 32",0.1243,200,measured,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,dinov2_vitl14,,seconds for one case (median),0.1646,20,measured,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,panderm_large,,"seconds per image, batches of 32",0.092,200,measured,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,panderm_large,,seconds for one case (median),0.1303,20,measured,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+head,panderm_large,logistic_la,seconds to train on all training images,0.9903,7005,measured,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+head,panderm_large,logistic_la,seconds per image to predict,0.0,1509,measured,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+head,panderm_large+tokens,attentive_reg,"seconds to train (2 epochs, 1 network)",3.503,7005,measured,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+head,panderm_large+tokens,attentive_reg,"seconds to train (30 epochs, 3 networks)",157.6349,7005,extrapolated,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+head,panderm_large+tokens,attentive_reg,seconds per image to predict (3 networks),0.0008,200,extrapolated,4,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,resnet50_in1k,,"seconds per image, batches of 32",0.1168,200,measured,2,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,resnet50_in1k,,seconds for one case (median),0.0196,20,measured,2,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,vit_base_in21k,,"seconds per image, batches of 32",0.0319,200,measured,2,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,vit_base_in21k,,seconds for one case (median),0.0464,20,measured,2,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,dinov2_vitl14,,"seconds per image, batches of 32",0.2305,200,measured,2,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,dinov2_vitl14,,seconds for one case (median),0.3078,20,measured,2,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,panderm_large,,"seconds per image, batches of 32",0.1769,200,measured,2,arm64,Darwin 25.6.0,arm,10,2.15.0
+backbone,panderm_large,,seconds for one case (median),0.2509,20,measured,2,arm64,Darwin 25.6.0,arm,10,2.15.0
+head,panderm_large,logistic_la,seconds to train on all training images,1.862,7005,measured,2,arm64,Darwin 25.6.0,arm,10,2.15.0
+head,panderm_large,logistic_la,seconds per image to predict,0.0,1509,measured,2,arm64,Darwin 25.6.0,arm,10,2.15.0
+head,panderm_large+tokens,attentive_reg,"seconds to train (2 epochs, 1 network)",5.7014,7005,measured,2,arm64,Darwin 25.6.0,arm,10,2.15.0
+head,panderm_large+tokens,attentive_reg,"seconds to train (30 epochs, 3 networks)",256.5631,7005,extrapolated,2,arm64,Darwin 25.6.0,arm,10,2.15.0
+head,panderm_large+tokens,attentive_reg,seconds per image to predict (3 networks),0.001,200,extrapolated,2,arm64,Darwin 25.6.0,arm,10,2.15.0

@@ -138,3 +138,9 @@ build "M2_P4c_derm_foundation_tabpfn.docx" "Milestone 2, pacchetto 4c — Derm F
 
 build "M2_P4c_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P4c)" \
   docs/14_schede_codice_M2.md
+
+build "M2_P4_chiusura.docx" "Milestone 2, pacchetto 4 — chiusura: baseline congelate e tempi su CPU" \
+  docs/20_chiusura_M2_P4.md
+
+build "M2_P4_schede_del_codice_finali.docx" "Milestone 2 — schede del codice (fine di P4)" \
+  docs/14_schede_codice_M2.md

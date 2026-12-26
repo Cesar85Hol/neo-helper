@@ -63,12 +63,13 @@ Deliverable: script di download riproducibili, registro dati con **licenza e fon
   - duplicati tra dataset (HAM10000 ⊂ ISIC 2018/2019; BCN20000 su ISIC e su Figshare);
   - **controllo degli artefatti con MONET** (penna, righello, adesivo, bordo nero) per classe;
   - divisione **per `lesion_id`** 70/15/15
-- [ ] Baseline (M2.4):
+- [x] Baseline (M2.4) — **chiuso il 2026-12-22** ([chiusura di P4](20_chiusura_M2_P4.md)): riferimento per M3 PanDerm + logistica con logit adjustment (0,785, probabilità più oneste); candidata la testa ad attenzione su tutti i tasselli (0,828), da confermare in M3.1; tempi su sola CPU misurati (RQ6: circa 0,25 s per caso su 2 thread). Dettagli:
   - **vettori congelati + testa lineare** per PanDerm, DINOv2, Derm Foundation e ImageNet, sugli stessi split;
   - metriche: accuratezza bilanciata, AUC per classe, specificità a sensibilità 90/95% per il punteggio di malignità, pAUC > 80% di sensibilità, intervalli bootstrap
   - **P4a fatto il 2026-11-30** per i backbone liberi (ResNet-50, ViT-B/16, DINOv2), sulla sola validazione: AUC maligno/benigno 0,88–0,91, accuratezza bilanciata 0,62–0,69 ([diario](diario.md))
   - **P4b fatto il 2026-12-08/09** per PanDerm (checkpoint degli autori tradotto in timm, vettori identici al loro codice): AUC maligno/benigno 0,93, accuratezza bilanciata 0,77, 0,87 sulle sole diagnosi istologiche ([riassunto P4](15_riassunto_M2_P4.md)); resta Derm Foundation (P4c)
-  - **P4d, oltre la testa lineare** (deciso il 2026-12-14, [piano](17_piano_P4d_teste.md)): sugli stessi backbone congelati, teste più ricche (MLP, kNN, prototipi, SVM, gradient boosting, eventualmente TabPFN-2.5), vettore token di classe + media dei tasselli, e una testa ad attenzione sui tasselli (*attentive probing*) per PanDerm e DINOv2. Iperparametri solo nell'addestramento, tutte le teste riportate, confronto appaiato. Si fa prima di P4c
+  - **P4d, oltre la testa lineare** (deciso il 2026-12-14, [piano](17_piano_P4d_teste.md)): sugli stessi backbone congelati, teste più ricche (MLP, kNN, prototipi, SVM, gradient boosting, eventualmente TabPFN-2.5), vettore token di classe + media dei tasselli, e una testa ad attenzione sui tasselli (*attentive probing*) per PanDerm e DINOv2. Iperparametri solo nell'addestramento, tutte le teste riportate, confronto appaiato. Si fa prima di P4c. **Fatto il 2026-12-16** ([riassunto](18_riassunto_M2_P4d.md))
+  - **P4c fatto il 2026-12-22** ([riassunto](19_riassunto_M2_P4c.md)): Derm Foundation 0,755, 3–5 punti sotto PanDerm con le teste lineari ma migliore con kNN e prototipi; TabPFN-2.5 alla pari con la logistica
 
 ### Fase 3 — Modello finale e valutazione (settimane 7–13) · M3
 Deliverable: modello calibrato con "non so", spiegazioni verificate, report di valutazione esterna e per sottogruppi (RQ1, RQ2, RQ3, RQ6).

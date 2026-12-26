@@ -41,6 +41,7 @@ Ejecuta las pruebas. Cada prueba aparece con su nombre y su resultado (`PASSED`,
 | `tests/test_artifacts.py` | borde negro: ausente en una imagen a campo completo, presente con campo redondo, menor con una apertura más ancha, no se activa por una lesión oscura en el centro |
 | `tests/test_backbones.py` | cada modelo base tiene pesos fijados y verificados; tamaño del vector y número de parámetros; teselas y bloques de los vision transformer; cuatro etapas de ResNet-50; modelos congelados; imágenes preparadas como cuadrado de 224 × 224; mensaje claro si faltan los pesos; pesos reales cargados; un vector por imagen en orden; vectores guardados reutilizados solo para las mismas imágenes |
 | `tests/test_baseline.py` | puntuación de malignidad, especificidad a sensibilidad fija y AUC parcial en ejemplos calculados a mano; el bootstrap extrae lesiones enteras y es reproducible; la cabeza lineal aprende clases separables; la validación cruzada nunca divide una lesión; la parte de prueba nunca se usa; todos los subgrupos presentes; ejecuciones registradas en MLflow |
+| `tests/test_cpu_timing.py` | tiempos en procesador: ajustes de las cabezas leídos de la tabla, modelos base medidos por lotes y un caso a la vez, cabeza de atención extrapolada a todas las épocas y redes |
 | `tests/test_panderm.py` | traducción de PanDerm con un ViT pequeño: mismos pesos, sesgo de la atención q-ceros-v, la carga se detiene si un peso falta o tiene la forma errónea, posiciones seno-coseno, posiciones del checkpoint real |
 
 Las pruebas nunca usan la red ni los conjuntos de datos reales: trabajan con pequeños archivos falsos en una carpeta temporal.
@@ -97,6 +98,7 @@ Los conjuntos de datos, las licencias y el formato del registro se describen en 
 | `neo/baseline.py` | líneas base en validación, por subgrupo, registradas en MLflow (`neo-baseline`) |
 | `neo/probes.py` | catálogo de cabezas (logística, MLP, kNN, SVM, boosting, cabeza de atención, TabPFN-2.5) y elección de sus ajustes |
 | `neo/head_study.py` | comparación de las cabezas en validación, con bootstrap emparejado (`neo-heads`) |
+| `neo/cpu_timing.py` | tiempos solo en procesador de los modelos base y las cabezas, para la RQ6 (`neo-timing`) |
 | `tf/` | entorno TensorFlow separado (`~/.venvs/neo-helper-tf`) y script que calcula los vectores de Derm Foundation (paquete P4c) |
 | `results/` | tablas resumen de las líneas base (solo validación) |
 | `notebooks/` | cuadernos de análisis, guardados sin resultados |
@@ -110,6 +112,7 @@ Los conjuntos de datos, las licencias y el formato del registro se describen en 
 | Calcular los vectores de las imágenes con los modelos base | `uv run neo-data embed ham10000` |
 | Entrenar y medir las líneas base en validación | `uv run neo-baseline ham10000` |
 | Comparar las cabezas en validación | `uv run neo-heads ham10000` |
+| Medir modelos base y cabezas solo en el procesador (RQ6) | `uv run neo-timing ham10000 --threads 2` |
 | Calcular los vectores de Derm Foundation (TensorFlow, procesador, unas 9 horas) | `UV_PROJECT_ENVIRONMENT="$HOME/.venvs/neo-helper-tf" uv run --project tf python tf/embed_derm_foundation.py ham10000` |
 | Ver las ejecuciones en MLflow | `uv run mlflow ui --backend-store-uri "sqlite:///$HOME/neo-helper-data/mlruns/mlflow.db"` |
 | Añadir una biblioteca | `uv add nombre` |
