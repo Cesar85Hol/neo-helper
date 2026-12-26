@@ -57,6 +57,7 @@ Deliverable: script di download riproducibili, registro dati con **licenza e fon
   - **annotazioni di Chanda** (Figshare).
   
   ISIC 2019 completo **dopo** la baseline. Verificare le licenze di DDI, PH2 e Derm7pt.
+  - **P5a fatto il 2026-12-26** ([riassunto](21_riassunto_M2_P5a.md)): DDI (656 foto cliniche, fototipo in tre gruppi) e Derm7pt (1.011 casi, clinica + dermoscopica) nel registro, licenze lette per intero, vettori dei quattro backbone PyTorch calcolati. Restano ISIC (P5b), BCN20000 (P5c), PH2 e un dataset asiatico (P5d).
 - [ ] Registro dati comune (campi del §4.1 di `05_scelte_e_pipeline.md`), compresi `license` e `source`
 - [ ] EDA (M2.3) — fatta per HAM10000 il 2026-11-14 ([11_eda_ham10000.md](11_eda_ham10000.md)); controllo degli artefatti fatto il 2026-11-17; restano i duplicati tra dataset (pacchetto P5):
   - classi e squilibrio;

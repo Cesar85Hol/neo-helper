@@ -504,3 +504,25 @@
 ### Prossimi passi
 1. Cesar legge e unisce la pull request di chiusura; l'issue #14 si chiude con il merge.
 2. **P5, test esterni:** dataset esterni, i loro vettori con PanDerm e DINOv2, duplicati tra dataset.
+
+## 2026-12-26 — M2, pacchetto P5a: DDI e Derm7pt nel registro
+- Cesar ha unito la pull request di chiusura di P4 (#43) e ha approvato il piano di P5 in quattro passi: P5a DDI e Derm7pt, P5b collezioni ISIC, P5c BCN20000 e duplicati tra dataset, P5d PH2 e un dataset asiatico. La valutazione sui test esterni resta in M3.5.
+- **Licenze lette per intero:**
+  - **DDI:** accordo di Stanford, letto tutto sulla pagina di Stanford AIMI. Solo ricerca personale non commerciale; non si pubblica né si condivide nessuna parte del dataset, neanche il link; niente reidentificazione; Stanford può chiedere di cancellare le copie. Di DDI pubblichiamo solo numeri. ⚠️ L'accordo non parla dei vettori: li teniamo privati come le immagini.
+  - **Derm7pt:** CC BY-NC-ND 4.0, dal README dentro lo zip; tutti i diritti al dott. Argenziano.
+- **Codice:**
+  - due convertitori nuovi, `ml/neo/data/ddi.py` e `ml/neo/data/derm7pt.py`, collegati a `neo-data registry`;
+  - vocabolario esteso con `scc`, `other_malignant`, `other_benign` e `other`; fototipo anche in gruppi (`3-4`);
+  - corretto `registry.load()`: caricando tutti i registri insieme, prima avrebbe letto come registri anche le tabelle accessorie della stessa cartella (duplicati, artefatti);
+  - 9 test nuovi in `test_external_datasets.py`. 139 test superati.
+- **Risultati:**
+  - **DDI:** 656 immagini, 174 maligne per noi (171 per DDI: differiscono 4 cheratosi attiniche e un nevo di Reed atipico). Nei fototipi V-VI nessun basocellulare e molte maligne fuori dalle 7 classi (micosi fungoide, Kaposi). Tre coppie di quasi duplicati.
+  - **Derm7pt:** 1.011 casi, 2.013 immagini (9 casi senza foto clinica). Nessun duplicato, né dentro né con DDI e HAM10000.
+  - Vettori dei quattro backbone PyTorch per entrambi, nella scheda del Terminale «P5a vectors», con la percentuale.
+- **Documenti:**
+  - riassunto [21_riassunto_M2_P5a.md](21_riassunto_M2_P5a.md), con due Word nuovi: `M2_P5a_ddi_derm7pt.docx` e `M2_P5a_schede_del_codice.docx`;
+  - README di `ml/` e `ml/data/` nelle tre lingue, roadmap, schede del codice, dashboard (P5 in corso, storia e decisione del 26/12).
+
+### Prossimi passi
+1. Cesar legge e unisce la pull request di P5a.
+2. **P5b:** programma di download per le collezioni dell'archivio ISIC (HIBA, PAD-UFES-20, BALD, MSKCC Skin Tone, Chilean SK); prima la prova con file e dimensioni vere, poi il permesso. Correggere il DOI di HIBA (l'archivio ISIC dà 10.34970/559884).

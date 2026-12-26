@@ -70,10 +70,10 @@ Il gruppo `isic2018_test` è il test ufficiale della sfida ISIC 2018 (compito 3)
 ### Scaricati a mano (accesso con registrazione)
 | Dataset | File in `raw/` | Licenza | Vincoli |
 |---------|----------------|---------|---------|
-| **DDI** (Stanford) | `ddi/ddidiversedermatologyimages.zip` (226 MB) | Stanford Research Use Agreement | Solo ricerca personale non commerciale; vietato ridistribuire immagini e link; vietati i lavori derivati; ogni utente si registra da sé. ⚠️ Letti solo i primi sei punti dell'accordo |
-| **Derm7pt** | `derm7pt/release_v0.zip` (152 MB) | CC BY-NC-ND 4.0 | Solo uso non commerciale; non si ridistribuisce modificato |
+| **DDI** (Stanford) | `ddi/ddidiversedermatologyimages.zip` (226 MB) | Stanford Research Use Agreement | Solo ricerca personale non commerciale; non si può pubblicare né condividere nulla del dataset (immagini comprese), né il link di download; vietati i lavori derivati; vietato tentare di reidentificare le persone; ogni utente si registra da sé; Stanford può chiedere di cancellare ogni copia. Accordo letto per intero il 2026-12-26 |
+| **Derm7pt** | `derm7pt/release_v0.zip` (152 MB) | CC BY-NC-ND 4.0 | Solo uso accademico non commerciale; immagini non ridistribuite; tutti i diritti restano al dott. Giuseppe Argenziano |
 
-Convertitori e controlli per questi due arrivano con il pacchetto P5.
+Convertitori dal pacchetto P5a: `neo-data registry ddi` e `neo-data registry derm7pt`. Sono entrambi **test set esterni**: non si usano mai per addestrare o tarare. Le immagini di DDI non compaiono mai in documenti o dashboard (solo numeri), perché l'accordo vieta di pubblicare qualsiasi parte del dataset.
 
 ## Il registro dati
 Un file CSV per dataset in `registry/`, una riga per immagine, **le stesse colonne per tutti**. Tutto ciò che viene dopo (EDA, divisioni, vettori, valutazione per sottogruppo) legge solo il registro.
@@ -87,18 +87,20 @@ Un file CSV per dataset in `registry/`, una riga per immagine, **le stesse colon
 | `modality` | `dermoscopic`, `clinical` o `smartphone` |
 | `diagnosis` | etichetta nel vocabolario comune (sotto) |
 | `diagnosis_original` | etichetta come scritta nella fonte |
-| `malignant` | vero o falso, derivato da `diagnosis` |
+| `malignant` | vero o falso, derivato da `diagnosis`; vuoto per `other` |
 | `label_source` | `histology`, `follow_up`, `consensus`, `confocal`, `single_expert`, `unknown` |
 | `lesion_id`, `patient_id` | stessa lesione, stesso paziente |
 | `centre`, `country` | centro di acquisizione e paese |
 | `age`, `sex`, `site` | età, sesso, sede anatomica |
-| `fitzpatrick`, `fitzpatrick_method` | fototipo 1–6 e come è stato stabilito |
+| `fitzpatrick`, `fitzpatrick_method` | fototipo 1–6 (o un gruppo come `3-4` quando la fonte dà gruppi) e come è stato stabilito |
 | `ethnicity_self_reported` | etnia dichiarata, mai dedotta |
 | `artifacts` | artefatti trovati dal controllo (penna, righello…) |
 | `license`, `license_url`, `source_doi` | licenza e fonte **per immagine** |
 
-**Vocabolario delle diagnosi** (le 7 classi di HAM10000; si estende nel pacchetto P5): `akiec`, `bcc`, `bkl`, `df`, `mel`, `nv`, `vasc`.
+**Vocabolario delle diagnosi**: le 7 classi di HAM10000, `akiec`, `bcc`, `bkl`, `df`, `mel`, `nv`, `vasc`; dal pacchetto P5a anche `scc` (carcinoma squamocellulare invasivo e cheratoacantoma; quello in situ resta in `akiec`), `other_malignant`, `other_benign` e `other` (malignità non indicata dalla fonte). L'etichetta esatta della fonte è sempre in `diagnosis_original`.
 
-**Maligne per il punteggio di malignità:** `mel`, `bcc`, `akiec`. `akiec` (cheratosi attiniche e carcinoma intraepiteliale) è contata come maligna, come in Tschandl 2020 (deciso il 2026-11-17).
+**Maligne per il punteggio di malignità:** `mel`, `bcc`, `akiec`, `scc`, `other_malignant`. `akiec` (cheratosi attiniche e carcinoma intraepiteliale) è contata come maligna, come in Tschandl 2020 (deciso il 2026-11-17).
 
 **Cosa manca in HAM10000:** identificativo del paziente, fototipo, etnia. Le colonne restano vuote.
+
+**DDI** (656 foto cliniche, tutte con istologia): fototipo in tre gruppi (`1-2`, `3-4`, `5-6`); nei metadati pubblici mancano paziente, lesione, età, sesso e sede, quindi ogni immagine conta come una lesione a sé. **Derm7pt** (1.011 casi, 2.013 immagini): un'immagine clinica e una dermoscopica per caso, con il caso come lesione (9 casi hanno solo la dermoscopica); `label_source` è `histology` per le lesioni asportate, altrimenti `follow_up` o `unknown`; i criteri della lista a 7 punti sono in `registry/derm7pt_criteria.csv`.

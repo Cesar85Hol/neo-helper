@@ -25,7 +25,7 @@ COLUMNS: dict[str, str] = {
     "modality": "dermoscopic | clinical | smartphone",
     "diagnosis": "label in the common vocabulary (see DIAGNOSES)",
     "diagnosis_original": "label exactly as written in the source",
-    "malignant": "True / False, derived from 'diagnosis' (see MALIGNANT)",
+    "malignant": "True / False, derived from 'diagnosis' (see MALIGNANT); empty for 'other'",
     "label_source": "histology | follow_up | consensus | confocal | single_expert | unknown",
     "lesion_id": "same value for all images of one lesion",
     "patient_id": "same value for all images of one patient",
@@ -34,7 +34,7 @@ COLUMNS: dict[str, str] = {
     "age": "approximate age in years",
     "sex": "female | male | unknown",
     "site": "anatomical site, as written in the source",
-    "fitzpatrick": "skin phototype 1-6",
+    "fitzpatrick": "skin phototype 1-6, or a range such as 3-4 when the source gives groups",
     "fitzpatrick_method": "in_person | from_image | unknown",
     "ethnicity_self_reported": "self-reported ethnicity, never inferred",
     "artifacts": "comma-separated artifacts, filled by the audit (ink, ruler, ...)",
@@ -48,8 +48,10 @@ REQUIRED = ("uid", "source", "image_id", "file", "modality", "diagnosis", "licen
 
 MODALITIES = ("dermoscopic", "clinical", "smartphone")
 
-# Common label vocabulary: the seven HAM10000 classes. Datasets added later
-# (package P5) extend it, e.g. with squamous cell carcinoma.
+# Common label vocabulary: the seven HAM10000 classes, then the labels added
+# for the external datasets (package P5). The exact label of the source is
+# always kept in 'diagnosis_original'.
+HAM10000_CLASSES = ("akiec", "bcc", "bkl", "df", "mel", "nv", "vasc")
 DIAGNOSES: dict[str, str] = {
     "akiec": "actinic keratosis / intraepithelial carcinoma (Bowen's disease)",
     "bcc": "basal cell carcinoma",
@@ -58,12 +60,16 @@ DIAGNOSES: dict[str, str] = {
     "mel": "melanoma",
     "nv": "melanocytic nevus",
     "vasc": "vascular lesion",
+    "scc": "invasive squamous cell carcinoma, keratoacanthoma included (in situ goes to akiec)",
+    "other_malignant": "another malignant lesion (e.g. mycosis fungoides, Kaposi sarcoma)",
+    "other_benign": "another benign lesion or condition (e.g. wart, cyst, lipoma)",
+    "other": "another lesion whose malignancy the source does not state",
 }
 
 # Classes counted as malignant for the malignancy score. 'akiec' is included
 # as in Tschandl et al. 2020 (actinic keratoses are pre-malignant, Bowen's
 # disease is carcinoma in situ). Confirmed on 2026-11-17.
-MALIGNANT = frozenset({"akiec", "bcc", "mel"})
+MALIGNANT = frozenset({"akiec", "bcc", "mel", "scc", "other_malignant"})
 
 LABEL_SOURCES = ("histology", "follow_up", "consensus", "confocal", "single_expert", "unknown")
 
@@ -107,7 +113,7 @@ def validate(frame: pd.DataFrame, check_files: bool = False) -> None:
             problems.append(f"'{name}' has unknown value(s) {bad}")
 
     expected_malignant = frame["diagnosis"].isin(MALIGNANT)
-    known = frame["diagnosis"].notna()
+    known = frame["diagnosis"].notna() & (frame["diagnosis"] != "other")
     if not (frame.loc[known, "malignant"].astype(bool) == expected_malignant[known]).all():
         problems.append("'malignant' does not agree with 'diagnosis'")
 
@@ -139,11 +145,16 @@ def load(source: str | None = None) -> pd.DataFrame:
     if source is not None:
         files = [registry_path(source)]
     else:
-        files = sorted(paths.subdir("registry").glob("*.csv"))
+        # Only registries: side tables (duplicates, artifact scores) have other columns.
+        files = [
+            f
+            for f in sorted(paths.subdir("registry").glob("*.csv"))
+            if list(pd.read_csv(f, nrows=0).columns) == list(COLUMNS)
+        ]
     if not files or not all(f.is_file() for f in files):
         raise FileNotFoundError(
             f"No registry found in {paths.subdir('registry')}. "
             "Build it with: neo-data registry <dataset>"
         )
-    frames = [pd.read_csv(f, dtype={"fitzpatrick": "Int64"}) for f in files]
+    frames = [pd.read_csv(f, dtype={"fitzpatrick": "string"}) for f in files]
     return pd.concat(frames, ignore_index=True)

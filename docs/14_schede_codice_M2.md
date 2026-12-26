@@ -96,7 +96,8 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 ### `neo/data/registry.py` — il registro dati
 - **A cosa serve:** definisce il **registro**, la tabella comune a tutti i dataset: una riga per immagine e sempre le stesse 23 colonne. Tutto ciò che viene dopo legge solo il registro, quindi aggiungere un dataset vuol dire solo scrivere un convertitore.
 - **Le colonne più importanti:** identificativo, file dell'immagine, modalità (dermoscopica, clinica, smartphone), diagnosi, se è maligna, da cosa viene la diagnosi (istologia, follow-up...), lesione, paziente, centro, paese, età, sesso, sede, fototipo e come è stato stabilito, etnia dichiarata, artefatti, e soprattutto **licenza e fonte per ogni immagine**.
-- **Il vocabolario comune:** le 7 classi di HAM10000. Sono maligne `mel`, `bcc` e `akiec` (decisione del 17 novembre).
+- **Il vocabolario comune:** le 7 classi di HAM10000. Sono maligne `mel`, `bcc` e `akiec` (decisione del 17 novembre). Da P5a si aggiungono quattro etichette per i dataset esterni: `scc` (carcinoma squamocellulare invasivo e cheratoacantoma), `other_malignant`, `other_benign` e `other`, quando la fonte non dice se la lesione è maligna. Sono maligne anche `scc` e `other_malignant`. Il fototipo può essere un gruppo, come `3-4`, perché DDI lo dà così.
+- **Una correzione (P5a):** `load` senza nome di dataset ora legge solo i registri veri e salta le tabelle accessorie della stessa cartella, come quella dei duplicati.
 - **Funzioni:** `validate` controlla tutto e **elenca ogni problema trovato**, non solo il primo: colonne sbagliate, campi obbligatori vuoti, doppioni, diagnosi sconosciute, colonna "maligna" incoerente con la diagnosi, immagini mancanti su disco. `save` salva solo un registro valido; `load` rilegge uno o tutti i registri.
 - **Test:** tre test in `test_data.py`.
 
@@ -214,11 +215,28 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **Funzioni:** `convert` fa la traduzione; `build_registry` fa tutto il percorso, dall'estrazione al salvataggio, passando per il controllo.
 - **Test:** due test in `test_data.py`, tra cui uno che costruisce un piccolo HAM10000 finto e lo porta fino al file del registro.
 
+### `neo/data/ddi.py` — il convertitore di DDI (P5a)
+- **A cosa serve:** traduce DDI, il dataset di Stanford con 656 foto cliniche, tutte con biopsia e con tutti i fototipi, nel formato del registro.
+- **Cosa fa:** ogni malattia di DDI riceve un'etichetta comune. Per esempio il carcinoma squamocellulare in situ va in `akiec`, come in HAM10000, quello invasivo e il cheratoacantoma in `scc`, i granulomi piogenici e gli angiomi in `vasc`. Le malattie fuori vocabolario, come la micosi fungoide o le verruche, vanno in `other_malignant` o `other_benign`, seguendo la colonna "maligno" scritta da DDI. Il nome originale resta sempre in `diagnosis_original`.
+- **Il fototipo:** DDI lo dà in tre gruppi, I-II, III-IV e V-VI, stabiliti da due dermatologi sulla cartella della visita. Li teniamo come `1-2`, `3-4` e `5-6`. L'etnia non c'è e non la deduciamo.
+- **Cosa manca:** paziente, lesione, età, sesso e sede. Ogni immagine conta come una lesione a sé, anche se 656 immagini vengono da 570 pazienti.
+- **Un controllo:** `malignancy_disagreements` elenca dove la nostra malignità differisce da quella di DDI. Sono 5 immagini: 4 cheratosi attiniche, maligne per noi come in HAM10000 e benigne per DDI, e un nevo di Reed atipico, maligno per DDI.
+- **La licenza:** l'accordo di Stanford, letto per intero il 26 dicembre, vieta di pubblicare qualsiasi parte del dataset. Le immagini restano solo sul Mac e nei documenti non compaiono mai.
+- **Test:** tre test in `test_external_datasets.py`.
+
+### `neo/data/derm7pt.py` — il convertitore di Derm7pt (P5a)
+- **A cosa serve:** traduce Derm7pt, 1.011 casi dell'atlante di dermoscopia di Argenziano, nel formato del registro.
+- **Cosa fa:** ogni caso ha due immagini, una clinica e una dermoscopica, quindi due righe con lo stesso caso come lesione. Così, quando si divide o si valuta per lesione, le due immagini restano sempre insieme. In 9 casi manca la foto clinica e al suo posto c'era di nuovo la dermoscopica: lì resta solo la riga dermoscopica. In tutto 2.013 immagini.
+- **Le etichette:** i sette tipi di nevo vanno in `nv`, tutti i melanomi in `mel`, la lentigo in `bkl` come in HAM10000, la melanosi in `other_benign`. Gli 8 casi "miscellaneous" vanno in `other`, perché la fonte non dice cosa sono.
+- **Da dove viene la diagnosi:** dalla colonna "gestione". Le lesioni asportate le segniamo come istologia, quelle seguite nel tempo come follow-up, le altre come sconosciuta. Che le asportate abbiano davvero l'istologia è una nostra ipotesi, non è scritto caso per caso.
+- **I criteri a 7 punti:** reticolo pigmentario, strie, velo blu-biancastro e gli altri vanno in una tabella a parte, `derm7pt_criteria.csv`. Serviranno in M3 per controllare le spiegazioni del modello.
+- **Test:** tre test in `test_external_datasets.py`.
+
 ### `neo/data/cli.py` — il comando `neo-data`
 - **A cosa serve:** è la porta d'ingresso. Ogni sottocomando chiama i moduli giusti:
   - `list`: cosa c'è nel catalogo e cosa è già su disco;
   - `download`: prova di download, o download vero con `--yes`;
-  - `registry`: estrae le immagini e costruisce il registro;
+  - `registry`: estrae le immagini e costruisce il registro, per HAM10000, DDI e Derm7pt;
   - `duplicates`: cerca i duplicati;
   - `split`: crea la divisione, o la ricontrolla se esiste già;
   - `artifacts`: bordo nero e punteggi di MONET.
@@ -307,7 +325,7 @@ Deciso da Cesar il 28 novembre 2026: tre strumenti insieme.
 ## Numeri a oggi
 | Voce | Valore |
 |------|--------|
-| File di codice | 24 |
-| Righe di codice | circa 4.450 |
-| Test | 130, tutti superati |
+| File di codice | 26 |
+| Righe di codice | circa 4.750 |
+| Test | 139, tutti superati |
 | Comandi | `neo-check`, `neo-data` con 8 sottocomandi, `neo-baseline`, `neo-heads`, `neo-timing` |

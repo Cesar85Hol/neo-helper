@@ -70,10 +70,10 @@ The `isic2018_test` group is the official test set of the ISIC 2018 challenge (t
 ### Downloaded by hand (access with registration)
 | Dataset | File in `raw/` | Licence | Constraints |
 |---------|----------------|---------|-------------|
-| **DDI** (Stanford) | `ddi/ddidiversedermatologyimages.zip` (226 MB) | Stanford Research Use Agreement | Personal non-commercial research only; no redistribution of images or links; no derivative works; every user registers individually. ⚠️ Only the first six points of the agreement were read |
-| **Derm7pt** | `derm7pt/release_v0.zip` (152 MB) | CC BY-NC-ND 4.0 | Non-commercial use only; not redistributed in modified form |
+| **DDI** (Stanford) | `ddi/ddidiversedermatologyimages.zip` (226 MB) | Stanford Research Use Agreement | Personal non-commercial research only; nothing of the dataset (images included) may be published or shared, nor the download link; no derivative works; no attempt to re-identify anyone; every user registers individually; Stanford may ask for every copy to be deleted. Agreement read in full on 2026-12-26 |
+| **Derm7pt** | `derm7pt/release_v0.zip` (152 MB) | CC BY-NC-ND 4.0 | Academic, non-commercial use only; images not redistributed; Dr. Giuseppe Argenziano keeps all rights |
 
-Converters and checks for these two come with package P5.
+Converters since package P5a: `neo-data registry ddi` and `neo-data registry derm7pt`. Both are **external test sets**: they are never used to train or tune. DDI images never appear in documents or dashboards (only numbers), because the agreement forbids publishing any part of the dataset.
 
 ## The data registry
 One CSV file per dataset in `registry/`, one row per image, **the same columns for all**. Everything that follows (EDA, splits, embeddings, evaluation by subgroup) reads only the registry.
@@ -87,18 +87,20 @@ One CSV file per dataset in `registry/`, one row per image, **the same columns f
 | `modality` | `dermoscopic`, `clinical` or `smartphone` |
 | `diagnosis` | label in the common vocabulary (below) |
 | `diagnosis_original` | label as written in the source |
-| `malignant` | true or false, derived from `diagnosis` |
+| `malignant` | true or false, derived from `diagnosis`; empty for `other` |
 | `label_source` | `histology`, `follow_up`, `consensus`, `confocal`, `single_expert`, `unknown` |
 | `lesion_id`, `patient_id` | same lesion, same patient |
 | `centre`, `country` | acquisition centre and country |
 | `age`, `sex`, `site` | age, sex, anatomical site |
-| `fitzpatrick`, `fitzpatrick_method` | phototype 1–6 and how it was established |
+| `fitzpatrick`, `fitzpatrick_method` | phototype 1–6 (or a group such as `3-4` when the source gives groups) and how it was established |
 | `ethnicity_self_reported` | self-reported ethnicity, never inferred |
 | `artifacts` | artifacts found by the audit (ink, ruler…) |
 | `license`, `license_url`, `source_doi` | licence and source **per image** |
 
-**Diagnosis vocabulary** (the 7 classes of HAM10000; extended in package P5): `akiec`, `bcc`, `bkl`, `df`, `mel`, `nv`, `vasc`.
+**Diagnosis vocabulary**: the 7 classes of HAM10000, `akiec`, `bcc`, `bkl`, `df`, `mel`, `nv`, `vasc`; since package P5a also `scc` (invasive squamous cell carcinoma and keratoacanthoma; in situ stays in `akiec`), `other_malignant`, `other_benign` and `other` (malignancy not stated by the source). The exact source label is always in `diagnosis_original`.
 
-**Malignant for the malignancy score:** `mel`, `bcc`, `akiec`. `akiec` (actinic keratoses and intraepithelial carcinoma) is counted as malignant, as in Tschandl 2020 (decided on 2026-11-17).
+**Malignant for the malignancy score:** `mel`, `bcc`, `akiec`, `scc`, `other_malignant`. `akiec` (actinic keratoses and intraepithelial carcinoma) is counted as malignant, as in Tschandl 2020 (decided on 2026-11-17).
 
 **Missing in HAM10000:** patient identifier, phototype, ethnicity. The columns stay empty.
+
+**DDI** (656 clinical photos, all with histology): phototype in three groups (`1-2`, `3-4`, `5-6`); no patient, lesion, age, sex or site in the public metadata, so each image counts as its own lesion. **Derm7pt** (1,011 cases, 2,013 images): one clinical and one dermoscopic image per case, with the case as lesion (9 cases have only the dermoscopic one); `label_source` is `histology` for excised lesions, `follow_up` or `unknown` otherwise; the seven-point criteria are in `registry/derm7pt_criteria.csv`.

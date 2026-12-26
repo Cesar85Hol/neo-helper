@@ -144,3 +144,9 @@ build "M2_P4_chiusura.docx" "Milestone 2, pacchetto 4 — chiusura: baseline con
 
 build "M2_P4_schede_del_codice_finali.docx" "Milestone 2 — schede del codice (fine di P4)" \
   docs/14_schede_codice_M2.md
+
+build "M2_P5a_ddi_derm7pt.docx" "Milestone 2, pacchetto 5a — DDI e Derm7pt nel registro" \
+  docs/21_riassunto_M2_P5a.md
+
+build "M2_P5a_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P5a)" \
+  docs/14_schede_codice_M2.md

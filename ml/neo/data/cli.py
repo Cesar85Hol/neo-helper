@@ -20,12 +20,16 @@ import argparse
 import pandas as pd
 
 from neo import paths
-from neo.data import artifacts, duplicates, ham10000, registry, split
+from neo.data import artifacts, ddi, derm7pt, duplicates, ham10000, registry, split
 from neo.data.download import download_file, free_space, human_size, is_complete
 from neo.data.sources import SOURCES, get_source
 
 # Datasets that have a converter to the common registry.
-REGISTRY_BUILDERS = {ham10000.KEY: ham10000.build_registry}
+REGISTRY_BUILDERS = {
+    ham10000.KEY: ham10000.build_registry,
+    ddi.KEY: ddi.build_registry,  # package P5a: external test, clinical photos, all skin types
+    derm7pt.KEY: derm7pt.build_registry,  # package P5a: external test, clinical + dermoscopic
+}
 
 
 def cmd_list(_: argparse.Namespace) -> int:
@@ -208,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
     download.set_defaults(run=cmd_download)
 
     build = commands.add_parser("registry", help="Extract images and build the data registry.")
-    build.add_argument("dataset", choices=sorted(SOURCES))
+    build.add_argument("dataset", choices=sorted(REGISTRY_BUILDERS))
     build.set_defaults(run=cmd_registry)
 
     dup = commands.add_parser("duplicates", help="Look for duplicate images in a registry.")
