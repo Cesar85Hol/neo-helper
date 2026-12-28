@@ -537,6 +537,8 @@
 - **Duplicati** su tutti i nove registri (34.657 immagini): nessuno tra dataset diversi, neanche BALD–HAM10000. Dentro: 16 foto doppie in PAD-UFES-20 (13 con due diagnosi diverse ⚠️), 2 in HIBA, 133 in DERM12345 (quasi tutte dello stesso paziente), in MSKCC quasi solo falsi allarmi su pelle sana.
 - **Documenti:** riassunto [22_riassunto_M2_P5b.md](22_riassunto_M2_P5b.md), con due Word nuovi: `M2_P5b_collezioni_isic.docx` e `M2_P5b_schede_del_codice.docx`; README nelle tre lingue, roadmap, schede del codice, dashboard.
 
+- **Decisione di Cesar (28/12, commento nella PR #45):** in PAD-UFES-20 le 13 coppie di foto identiche con diagnosi diverse non si usano; delle altre coppie si tiene una copia sola. Stessa regola, una copia sola, per HIBA e DERM12345.
+
 ### Prossimi passi
 1. Cesar legge e unisce la pull request di P5b.
 2. **P5c:** BCN20000 da Figshare (prova a vuoto, poi il permesso) e i suoi duplicati contro i nove registri.

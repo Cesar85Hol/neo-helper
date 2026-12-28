@@ -128,7 +128,7 @@ Ho cercato i quasi duplicati su tutti i nove registri insieme (HAM10000, DDI, De
 
 Tre cose da sapere:
 - **Il controllo del checksum non basta per l'ISIC.** Nessuna coppia risulta "file identico", anche quando i pixel sono uguali: ogni file dell'ISIC porta nel blocco di licenza il proprio numero, quindi il checksum cambia sempre. Il confronto delle miniature invece le trova.
-- **PAD-UFES-20 ha 13 foto con due etichette in conflitto.** ⚠️ Non so quale delle due sia giusta: in M3.5 le togliamo dal test, o le contiamo una volta sola con una nota. Potrebbe essere un errore nel caricamento sull'archivio ISIC, non nel dataset originale: non l'ho verificato.
+- **PAD-UFES-20 ha 13 foto con due etichette in conflitto.** Non so quale delle due sia giusta. **Decisione di Cesar (28/12, nella PR #45):** le 13 coppie con diagnosi diverse non si usano (fuori entrambe le immagini); delle altre 3 coppie si tiene una copia sola. La stessa regola, una copia sola, vale per HIBA (2 coppie) e DERM12345 (133 coppie). Potrebbe essere un errore nel caricamento sull'archivio ISIC, non nel dataset originale: non l'ho verificato.
 - **DERM12345:** per un test esterno non serve dividere, quindi le coppie non creano fughe di dati; però le immagini della stessa lesione pesano due volte nelle metriche. Anche qui decideremo in M3.5.
 
 Le coppie sono in `NEO_DATA_DIR/registry/<collezione>_duplicates.csv`, come per gli altri dataset.
@@ -166,7 +166,7 @@ La suite intera: **148 test, tutti superati**.
 - ⚠️ **Versione delle licenze:** l'API scrive "CC-BY" senza versione; abbiamo messo 4.0.
 - ⚠️ **Lentigo simplex in `nv`:** 25 immagini, da confermare.
 - **DERM12345 senza lesione:** valutazione per paziente in M3.5.
-- ⚠️ **PAD-UFES-20, 13 foto con due diagnosi:** decidere in M3.5 se toglierle dal test.
+- **PAD-UFES-20, duplicati (deciso il 28/12):** fuori le 13 coppie con due diagnosi, una copia sola delle altre 3; una copia sola anche per le coppie di HIBA e DERM12345. In MSKCC le coppie sono quasi tutte falsi allarmi: prima di togliere qualcosa si guardano. Da applicare quando PAD-UFES-20 fa da test (M3.5).
 - **MSKCC Skin Tone:** utile per il fototipo e per l'incertezza su pelle sana o lesioni benigne, non per la classificazione.
 
 ## Prossimo passo
