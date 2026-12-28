@@ -526,3 +526,20 @@
 ### Prossimi passi
 1. Cesar legge e unisce la pull request di P5a.
 2. **P5b:** programma di download per le collezioni dell'archivio ISIC (HIBA, PAD-UFES-20, BALD, MSKCC Skin Tone, Chilean SK); prima la prova con file e dimensioni vere, poi il permesso. Correggere il DOI di HIBA (l'archivio ISIC dà 10.34970/559884).
+
+## 2026-12-27/28 — M2, pacchetto P5b: sei collezioni ISIC nel registro
+- Cesar ha unito la pull request di P5a (#44). Decisione del 27/12: la divisione resta **per lesione** anche dove l'ISIC dà l'ID del paziente; il paziente si tiene come informazione, e il rischio di pazienti condivisi in HAM10000 si dichiara come limite.
+- Collezioni scelte, con le due aggiunte decise da Cesar (DERM12345, MSKCC Skin Tone): HIBA (175), PAD-UFES-20, BALD, cheratosi cilene (534), DERM12345, MSKCC Skin Tone. Licenze CC BY, BALD CC BY-NC.
+- **Codice:** nuovo `ml/neo/data/isic.py` e sottocomando `neo-data isic` (prova a vuoto, poi `--yes`). L'elenco di ogni collezione è fissato (numero, byte, impronta); ogni immagine si controlla con l'MD5 di S3 e con la dimensione dell'API. 9 test nuovi in `test_isic.py`; 148 test superati.
+- **Sorpresa nel download:** da dicembre l'ISIC aggiunge a ogni JPEG due blocchi di licenza (circa 3 kB) che la dimensione dell'API non conta. Il primo download si è fermato; ora i due blocchi si tolgono dal conto.
+- **Risultati:** 21.973 immagini (8,54 GB), tutte con la dimensione giusta; sei registri costruiti. Le uniche differenze di malignità con l'ISIC sono le cheratosi attiniche "indeterminate".
+- **Vettori** dei quattro backbone PyTorch: circa 66 minuti in tutto.
+- **Duplicati** su tutti i nove registri (34.657 immagini): nessuno tra dataset diversi, neanche BALD–HAM10000. Dentro: 16 foto doppie in PAD-UFES-20 (13 con due diagnosi diverse ⚠️), 2 in HIBA, 133 in DERM12345 (quasi tutte dello stesso paziente), in MSKCC quasi solo falsi allarmi su pelle sana.
+- **Documenti:** riassunto [22_riassunto_M2_P5b.md](22_riassunto_M2_P5b.md), con due Word nuovi: `M2_P5b_collezioni_isic.docx` e `M2_P5b_schede_del_codice.docx`; README nelle tre lingue, roadmap, schede del codice, dashboard.
+
+- **Decisione di Cesar (28/12, commento nella PR #45):** in PAD-UFES-20 le 13 coppie di foto identiche con diagnosi diverse non si usano; delle altre coppie si tiene una copia sola. Stessa regola, una copia sola, per HIBA e DERM12345.
+
+### Prossimi passi
+1. Cesar legge e unisce la pull request di P5b.
+2. **P5c:** BCN20000 da Figshare (prova a vuoto, poi il permesso) e i suoi duplicati contro i nove registri.
+3. **P5d:** PH2 e un dataset asiatico.

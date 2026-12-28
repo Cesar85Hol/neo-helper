@@ -28,6 +28,7 @@ Desde la carpeta `ml/`:
 | Crear o comprobar la partición por lesión | `uv run neo-data split ham10000` |
 | Descargar los pesos de MONET (ensayo sin `--yes`) | `uv run neo-data download monet --yes` |
 | Puntuar los artefactos de las imágenes | `uv run neo-data artifacts ham10000` |
+| Colecciones del ISIC Archive: prueba en seco, luego descarga (P5b) | `uv run neo-data isic all` · `uv run neo-data isic hiba --yes` |
 
 Un archivo ya presente con el tamaño y la suma de verificación correctos no se vuelve a descargar. Una descarga que no coincide con el catálogo se rechaza y se borra.
 
@@ -75,6 +76,20 @@ El grupo `isic2018_test` es el conjunto de prueba oficial del desafío ISIC 2018
 
 Conversores desde el paquete P5a: `neo-data registry ddi` y `neo-data registry derm7pt`. Los dos son **conjuntos de prueba externos**: nunca se usan para entrenar ni ajustar. Las imágenes de DDI nunca aparecen en documentos ni dashboards (solo números), porque el acuerdo prohíbe publicar cualquier parte del dataset.
 
+### Colecciones del ISIC Archive (paquete P5b)
+Descargadas con `neo-data isic <clave>` desde la API pública del ISIC Archive, un JPEG por imagen. Cada colección está fijada en `neo/data/isic.py` (número de imágenes, tamaño total, huella de la lista de imágenes, leídos el 2026-12-27): el comando se detiene si la colección cambió. Cada imagen se controla con el MD5 del servidor y con su tamaño sin los bloques de licencia (XMP e IPTC, unos 3,2 kB) que el ISIC añade a los archivos servidos.
+
+| Clave | Colección (id ISIC) | Imágenes | Tamaño | Licencia | Notas |
+|-------|---------------------|----------|--------|----------|-------|
+| `hiba` | HIBA Skin Lesions, Buenos Aires (175) | 1.635 | 545 MB | CC BY | DOI 10.34970/559884; la colección 176 tiene las mismas imágenes, la 251 (DOI 10.34970/587329) un subconjunto de 1.616 |
+| `pad_ufes_20` | PAD-UFES-20, Brasil (406) | 2.298 | 230 MB | CC BY | fotos de smartphone; descriptor de datos 10.1016/j.dib.2020.106221 |
+| `bald` | BALD, lesiones acrales (410) | 666 | 12 MB | CC BY-NC | sin ID de lesión ni de paciente; metadatos extra en github.com/kittler/BALD |
+| `chile_sk` | Queratosis seborreicas clonales, Chile (534) | 150 | 36 MB | CC BY | todas con histología |
+| `derm12345` | DERM12345, Turquía (399) | 12.345 | 1,86 GB | CC BY | Sci Data 2024; ID de paciente, sin ID de lesión |
+| `mskcc_skin_tone` | MSKCC Skin Tone Labeling (413) | 4.879 | 5,85 GB | CC BY | 64 pacientes, todas benignas sin diagnóstico: solo para el fototipo |
+
+Cada colección tiene su propio registro: `neo-data registry hiba` (y así sucesivamente). Son **conjuntos de prueba externos**, como DDI y Derm7pt.
+
 ## El registro de datos
 Un archivo CSV por conjunto de datos en `registry/`, una fila por imagen, **las mismas columnas para todos**. Todo lo que viene después (EDA, particiones, vectores, evaluación por subgrupo) lee solo el registro.
 
@@ -104,3 +119,5 @@ Un archivo CSV por conjunto de datos en `registry/`, una fila por imagen, **las 
 **Lo que falta en HAM10000:** identificador del paciente, fototipo, etnia. Las columnas quedan vacías.
 
 **DDI** (656 fotos clínicas, todas con histología): fototipo en tres grupos (`1-2`, `3-4`, `5-6`); en los metadatos públicos faltan paciente, lesión, edad, sexo y sitio, así que cada imagen cuenta como una lesión propia. **Derm7pt** (1.011 casos, 2.013 imágenes): una imagen clínica y una dermatoscópica por caso, con el caso como lesión (9 casos tienen solo la dermatoscópica); `label_source` es `histology` para las lesiones extirpadas, si no `follow_up` o `unknown`; los criterios de la lista de 7 puntos están en `registry/derm7pt_criteria.csv`.
+
+**Colecciones ISIC**: la etiqueta viene del nivel más profundo de la jerarquía diagnóstica ISIC (`diagnosis_3`, si no `diagnosis_2`, si no solo benigno o maligno → `other_benign` / `other_malignant`). Las queratosis actínicas son "indeterminadas" para el ISIC y malignas para nosotros (`akiec`), por eso los recuentos de imágenes malignas difieren. `lesion_id` y `patient_id` vienen del ISIC cuando existen; sin ID de lesión cada imagen cuenta como una lesión. La partición sigue siendo por lesión (decidido el 2026-12-27). `modality` es `smartphone` para PAD-UFES-20.

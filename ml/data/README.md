@@ -28,6 +28,7 @@ From the `ml/` folder:
 | Create or check the split by lesion | `uv run neo-data split ham10000` |
 | Download the MONET weights (dry run without `--yes`) | `uv run neo-data download monet --yes` |
 | Score image artifacts | `uv run neo-data artifacts ham10000` |
+| ISIC Archive collections: dry run, then download (P5b) | `uv run neo-data isic all` · `uv run neo-data isic hiba --yes` |
 
 A file already present with the right size and checksum is not downloaded again. A download that does not match the catalogue is rejected and deleted.
 
@@ -75,6 +76,20 @@ The `isic2018_test` group is the official test set of the ISIC 2018 challenge (t
 
 Converters since package P5a: `neo-data registry ddi` and `neo-data registry derm7pt`. Both are **external test sets**: they are never used to train or tune. DDI images never appear in documents or dashboards (only numbers), because the agreement forbids publishing any part of the dataset.
 
+### ISIC Archive collections (package P5b)
+Downloaded with `neo-data isic <key>` from the public ISIC Archive API, one JPEG per image. Each collection is pinned in `neo/data/isic.py` (number of images, total size, digest of the image list, read on 2026-12-27): the command stops if the live collection changed. Every image is checked by the MD5 of the server and by its size without the licence blocks (XMP and IPTC, about 3.2 kB) that ISIC adds to the served files.
+
+| Key | Collection (ISIC id) | Images | Size | Licence | Notes |
+|-----|----------------------|--------|------|---------|-------|
+| `hiba` | HIBA Skin Lesions, Buenos Aires (175) | 1,635 | 545 MB | CC BY | DOI 10.34970/559884; collection 176 has the same images, 251 (DOI 10.34970/587329) a subset of 1,616 |
+| `pad_ufes_20` | PAD-UFES-20, Brazil (406) | 2,298 | 230 MB | CC BY | smartphone photos; data descriptor 10.1016/j.dib.2020.106221 |
+| `bald` | BALD, acral lesions (410) | 666 | 12 MB | CC BY-NC | no lesion or patient ID; extra metadata at github.com/kittler/BALD |
+| `chile_sk` | Clonal seborrheic keratoses, Chile (534) | 150 | 36 MB | CC BY | all with histology |
+| `derm12345` | DERM12345, Türkiye (399) | 12,345 | 1.86 GB | CC BY | Sci Data 2024; patient ID, no lesion ID |
+| `mskcc_skin_tone` | MSKCC Skin Tone Labeling (413) | 4,879 | 5.85 GB | CC BY | 64 patients, all benign without a diagnosis: for skin tone only |
+
+Each collection gets its own registry: `neo-data registry hiba` (and so on). They are **external test sets**, like DDI and Derm7pt.
+
 ## The data registry
 One CSV file per dataset in `registry/`, one row per image, **the same columns for all**. Everything that follows (EDA, splits, embeddings, evaluation by subgroup) reads only the registry.
 
@@ -104,3 +119,5 @@ One CSV file per dataset in `registry/`, one row per image, **the same columns f
 **Missing in HAM10000:** patient identifier, phototype, ethnicity. The columns stay empty.
 
 **DDI** (656 clinical photos, all with histology): phototype in three groups (`1-2`, `3-4`, `5-6`); no patient, lesion, age, sex or site in the public metadata, so each image counts as its own lesion. **Derm7pt** (1,011 cases, 2,013 images): one clinical and one dermoscopic image per case, with the case as lesion (9 cases have only the dermoscopic one); `label_source` is `histology` for excised lesions, `follow_up` or `unknown` otherwise; the seven-point criteria are in `registry/derm7pt_criteria.csv`.
+
+**ISIC collections**: the label comes from the deepest level of the ISIC diagnosis hierarchy (`diagnosis_3`, else `diagnosis_2`, else only benign or malignant → `other_benign` / `other_malignant`). Actinic keratoses are "indeterminate" for ISIC and malignant for us (`akiec`), so the counts of malignant images differ. `lesion_id` and `patient_id` come from ISIC when given; without a lesion ID each image counts as its own lesion. The split stays by lesion (decided on 2026-12-27). `modality` is `smartphone` for PAD-UFES-20.

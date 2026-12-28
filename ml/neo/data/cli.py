@@ -3,6 +3,8 @@
     neo-data list                         # datasets in the catalogue and what is on disk
     neo-data download ham10000            # dry run: show files and sizes, download nothing
     neo-data download ham10000 --yes      # really download
+    neo-data isic hiba bald               # ISIC Archive collections: dry run (P5b)
+    neo-data isic all --yes               # download every pinned ISIC collection
     neo-data registry ham10000            # extract the images and build the data registry
     neo-data duplicates ham10000          # look for duplicate images
     neo-data split ham10000               # create the train / validation / test split by lesion
@@ -16,11 +18,12 @@ Downloads are a dry run unless ``--yes`` is given.
 from __future__ import annotations
 
 import argparse
+from functools import partial
 
 import pandas as pd
 
 from neo import paths
-from neo.data import artifacts, ddi, derm7pt, duplicates, ham10000, registry, split
+from neo.data import artifacts, ddi, derm7pt, duplicates, ham10000, isic, registry, split
 from neo.data.download import download_file, free_space, human_size, is_complete
 from neo.data.sources import SOURCES, get_source
 
@@ -29,6 +32,8 @@ REGISTRY_BUILDERS = {
     ham10000.KEY: ham10000.build_registry,
     ddi.KEY: ddi.build_registry,  # package P5a: external test, clinical photos, all skin types
     derm7pt.KEY: derm7pt.build_registry,  # package P5a: external test, clinical + dermoscopic
+    # package P5b: ISIC Archive collections, one registry each
+    **{key: partial(isic.build_registry, key) for key in isic.COLLECTIONS},
 }
 
 
@@ -197,6 +202,11 @@ def cmd_tokens(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_isic(args: argparse.Namespace) -> int:
+    keys = sorted(isic.COLLECTIONS) if "all" in args.collections else args.collections
+    return isic.run(keys, args.yes)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="neo-data", description="Datasets of Neo Helper.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -210,6 +220,13 @@ def main(argv: list[str] | None = None) -> int:
     download.add_argument("--groups", help="Comma-separated file groups (default: core).")
     download.add_argument("--yes", action="store_true", help="Really download.")
     download.set_defaults(run=cmd_download)
+
+    isic_cmd = commands.add_parser(
+        "isic", help="Download ISIC Archive collections (dry run by default)."
+    )
+    isic_cmd.add_argument("collections", nargs="+", choices=[*sorted(isic.COLLECTIONS), "all"])
+    isic_cmd.add_argument("--yes", action="store_true", help="Really download.")
+    isic_cmd.set_defaults(run=cmd_isic)
 
     build = commands.add_parser("registry", help="Extract images and build the data registry.")
     build.add_argument("dataset", choices=sorted(REGISTRY_BUILDERS))
