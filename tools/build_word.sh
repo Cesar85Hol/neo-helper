@@ -156,3 +156,9 @@ build "M2_P5b_collezioni_isic.docx" "Milestone 2, pacchetto 5b — sei collezion
 
 build "M2_P5b_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P5b)" \
   docs/14_schede_codice_M2.md
+
+build "M2_P5c_bcn20000.docx" "Milestone 2, pacchetto 5c — BCN20000 nel registro" \
+  docs/23_riassunto_M2_P5c.md
+
+build "M2_P5c_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P5c)" \
+  docs/14_schede_codice_M2.md

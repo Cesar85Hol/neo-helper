@@ -38,6 +38,7 @@ Esegue i test. Ogni test è elencato per nome con il suo esito (`PASSED`, `FAILE
 | `tests/test_data.py` | voci del catalogo complete; download con checksum, salto se il file c'è già, rifiuto dei file corrotti; estrazione sicura degli zip; la prova di download non scarica nulla; conversione di HAM10000; controlli del registro |
 | `tests/test_external_datasets.py` | conversione di DDI e Derm7pt: etichette nel vocabolario comune, malignità come nella fonte, gruppi di fototipo, una riga per immagine con il caso come lesione, criteri a 7 punti allineati, tabelle accessorie saltate quando si caricano tutti i registri |
 | `tests/test_isic.py` | collezioni ISIC: etichette dalla gerarchia diagnostica, colonne del registro, ID di lesione e paziente, modalità smartphone, differenze di malignità, manifesto fissato e host delle immagini controllato, si riscaricano solo le immagini incomplete, blocchi di licenza esclusi dalla dimensione |
+| `tests/test_bcn20000.py` | conversione di BCN20000: etichette nel vocabolario comune, colonne del registro e ID di lesione, istologia solo per i tumori maligni, arresto su una classe sconosciuta, di serie si scarica solo la parte con diagnosi |
 | `tests/test_split_and_duplicates.py` | nessuna lesione in due parti; frazioni 70/15/15; proporzioni delle classi mantenute; stesso seme, stessa divisione; fughe e immagini mancanti rilevate; una divisione pubblicata non si sovrascrive; duplicati trovati e classificati; grafici disegnati e salvati |
 | `tests/test_concepts.py` | punteggio alto quando l'immagine corrisponde alle parole, basso quando non corrisponde; media su termini e modelli di frase; punteggi tra 0 e 1; messaggio chiaro se mancano i pesi; vettori salvati riusati solo per le stesse immagini |
 | `tests/test_artifacts.py` | bordo nero: assente in un'immagine a pieno campo, presente con campo rotondo, minore con apertura più larga, non scatta per una lesione scura al centro |
@@ -90,7 +91,7 @@ Dataset, licenze e formato del registro sono descritti in [data/README_it.md](da
 | `neo/paths.py` | cartelle dei dati |
 | `neo/device.py` | scelta del dispositivo: MPS, CUDA o CPU |
 | `neo/check.py` | controllo dell'ambiente (`neo-check`) |
-| `neo/data/` | catalogo dei dataset, download, registro dati, ricerca dei duplicati, divisione per lesione, convertitori di HAM10000, DDI, Derm7pt e delle collezioni ISIC (`neo-data`) |
+| `neo/data/` | catalogo dei dataset, download, registro dati, ricerca dei duplicati, divisione per lesione, convertitori di HAM10000, DDI, Derm7pt, BCN20000 e delle collezioni ISIC (`neo-data`) |
 | `neo/concepts.py` | punteggi dei concetti con MONET (immagini e parole nello stesso spazio di vettori) |
 | `neo/plots.py` | funzioni per i grafici, con un unico stile leggibile anche da chi è daltonico |
 | `neo/backbones.py` | backbone congelati (ResNet-50, ViT-B/16, DINOv2, PanDerm): caricamento, preparazione delle immagini, vettori salvati una volta; Derm Foundation come backbone esterno, con i vettori calcolati in `tf/` |
@@ -113,6 +114,7 @@ Dataset, licenze e formato del registro sono descritti in [data/README_it.md](da
 | Vedere i dataset e cosa c'è su disco | `uv run neo-data list` |
 | Costruire il registro di un test set esterno (DDI, Derm7pt) | `uv run neo-data registry ddi` |
 | Scaricare le collezioni dell'ISIC Archive (prova a vuoto senza `--yes`) | `uv run neo-data isic all` |
+| Scaricare BCN20000 (prova a vuoto senza `--yes`) | `uv run neo-data download bcn20000` |
 | Calcolare i vettori delle immagini con i backbone | `uv run neo-data embed ham10000` |
 | Addestrare e misurare le linee di base sulla validazione | `uv run neo-baseline ham10000` |
 | Confrontare le teste sulla validazione | `uv run neo-heads ham10000` |

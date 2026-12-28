@@ -50,7 +50,7 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 ### `neo/data/sources.py` — il catalogo
 - **A cosa serve:** è l'elenco di tutto ciò che si può scaricare. Per ogni dataset o modello: titolo, licenza, DOI, versione e, per ogni file, indirizzo, dimensione e **impronta digitale** (il checksum).
 - **Perché le impronte sono scritte qui:** sono state lette dagli archivi una volta e fissate. Un file scaricato è accettato solo se la sua impronta coincide: così tutti lavorano esattamente sugli stessi file.
-- **Contenuto oggi:** HAM10000 (dal Dataverse di Harvard), annotazioni di Chanda (da Figshare), pesi di MONET e dei backbone di P4 (da Hugging Face, versione fissata). Da P4c anche **Derm Foundation** di Google (quattro file, 1,53 GB, in formato TensorFlow) e il file di **TabPFN-2.5** (43 MB). I file sono divisi in gruppi: "core" è quello essenziale, gli altri (maschere, test ISIC 2018, studio con i lettori) si scaricano su richiesta.
+- **Contenuto oggi:** HAM10000 (dal Dataverse di Harvard), annotazioni di Chanda (da Figshare), pesi di MONET e dei backbone di P4 (da Hugging Face, versione fissata). Da P4c anche **Derm Foundation** di Google (quattro file, 1,53 GB, in formato TensorFlow) e il file di **TabPFN-2.5** (43 MB). Da P5c anche **BCN20000** da Figshare (CC BY 4.0). I file sono divisi in gruppi: "core" è quello essenziale, gli altri (maschere, test ISIC 2018, studio con i lettori) si scaricano su richiesta.
 - **Test:** `test_data.py` controlla che ogni voce sia completa e che senza opzioni si scarichi solo il gruppo essenziale.
 
 ### `neo/data/split.py` — la divisione per lesione
@@ -241,12 +241,21 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **Un controllo:** `malignancy_disagreements` elenca dove la nostra malignità differisce da quella dell'ISIC. Sono sempre le cheratosi attiniche: "indeterminate" per l'ISIC, maligne per noi come in HAM10000.
 - **Test:** nove test in `test_isic.py`.
 
+### `neo/data/bcn20000.py` — il convertitore di BCN20000 (P5c)
+- **A cosa serve:** traduce BCN20000 nel formato del registro. Sono immagini dermoscopiche dell'Hospital Clínic di Barcellona, scelte apposta difficili: unghie, mucose, lesioni grandi o poco pigmentate.
+- **Cosa si scarica:** solo la parte con la diagnosi, 12.413 immagini (6,37 GB). Le 6.533 immagini di test non hanno diagnosi pubblica, quindi per misurare l'accuratezza non servono: restano in un gruppo a parte, `test`, che non si scarica di serie. Il download passa dal catalogo, come HAM10000, e ogni file è controllato con il suo MD5.
+- **La licenza:** la copia su Figshare è CC BY 4.0, mentre le stesse immagini sull'archivio ISIC sono CC BY-NC. Per questo la scarichiamo da Figshare. L'API di Figshare oggi lascia vuoto il campo della licenza: l'abbiamo letta sulla pagina.
+- **Le etichette:** le 8 classi di BCN20000 passano direttamente alle nostre, con `AK` in `akiec` e `SCC` in `scc`. Una classe mai vista, o una diagnosi vuota, ferma la conversione.
+- **Da dove viene la diagnosi:** il paper dice che ogni tumore maligno è confermato dall'istologia. Quindi melanomi, basocellulari e spinocellulari sono segnati come istologia; per le altre classi la fonte non dice quale metodo è stato usato e restano "sconosciuta".
+- **Lesioni:** BCN20000 dà l'ID della lesione: 12.413 immagini di 3.576 lesioni, fino a 31 immagini per la stessa lesione. Le immagini della stessa lesione restano sempre insieme.
+- **Test:** cinque test in `test_bcn20000.py`.
+
 ### `neo/data/cli.py` — il comando `neo-data`
 - **A cosa serve:** è la porta d'ingresso. Ogni sottocomando chiama i moduli giusti:
   - `list`: cosa c'è nel catalogo e cosa è già su disco;
   - `download`: prova di download, o download vero con `--yes`;
   - `isic` (P5b): le collezioni dell'archivio ISIC, con la stessa regola della prova;
-  - `registry`: estrae le immagini e costruisce il registro, per HAM10000, DDI, Derm7pt e le sei collezioni ISIC;
+  - `registry`: estrae le immagini e costruisce il registro, per HAM10000, DDI, Derm7pt, BCN20000 e le sei collezioni ISIC;
   - `duplicates`: cerca i duplicati;
   - `split`: crea la divisione, o la ricontrolla se esiste già;
   - `artifacts`: bordo nero e punteggi di MONET.
@@ -335,7 +344,7 @@ Deciso da Cesar il 28 novembre 2026: tre strumenti insieme.
 ## Numeri a oggi
 | Voce | Valore |
 |------|--------|
-| File di codice | 27 |
-| Righe di codice | circa 5.200 |
-| Test | 148, tutti superati |
+| File di codice | 28 |
+| Righe di codice | circa 5.400 |
+| Test | 153, tutti superati |
 | Comandi | `neo-check`, `neo-data` con 9 sottocomandi, `neo-baseline`, `neo-heads`, `neo-timing` |

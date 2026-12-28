@@ -23,7 +23,7 @@ from functools import partial
 import pandas as pd
 
 from neo import paths
-from neo.data import artifacts, ddi, derm7pt, duplicates, ham10000, isic, registry, split
+from neo.data import artifacts, bcn20000, ddi, derm7pt, duplicates, ham10000, isic, registry, split
 from neo.data.download import download_file, free_space, human_size, is_complete
 from neo.data.sources import SOURCES, get_source
 
@@ -32,6 +32,7 @@ REGISTRY_BUILDERS = {
     ham10000.KEY: ham10000.build_registry,
     ddi.KEY: ddi.build_registry,  # package P5a: external test, clinical photos, all skin types
     derm7pt.KEY: derm7pt.build_registry,  # package P5a: external test, clinical + dermoscopic
+    bcn20000.KEY: bcn20000.build_registry,  # package P5c: external test, dermoscopic, Barcelona
     # package P5b: ISIC Archive collections, one registry each
     **{key: partial(isic.build_registry, key) for key in isic.COLLECTIONS},
 }
