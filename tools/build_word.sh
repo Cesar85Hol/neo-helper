@@ -150,3 +150,9 @@ build "M2_P5a_ddi_derm7pt.docx" "Milestone 2, pacchetto 5a — DDI e Derm7pt nel
 
 build "M2_P5a_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P5a)" \
   docs/14_schede_codice_M2.md
+
+build "M2_P5b_collezioni_isic.docx" "Milestone 2, pacchetto 5b — sei collezioni ISIC nel registro" \
+  docs/22_riassunto_M2_P5b.md
+
+build "M2_P5b_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P5b)" \
+  docs/14_schede_codice_M2.md

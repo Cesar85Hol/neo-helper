@@ -232,11 +232,21 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **I criteri a 7 punti:** reticolo pigmentario, strie, velo blu-biancastro e gli altri vanno in una tabella a parte, `derm7pt_criteria.csv`. Serviranno in M3 per controllare le spiegazioni del modello.
 - **Test:** tre test in `test_external_datasets.py`.
 
+### `neo/data/isic.py` — le collezioni dell'archivio ISIC (P5b)
+- **A cosa serve:** scarica sei collezioni dell'ISIC Archive e le traduce nel formato del registro. Sono HIBA (Buenos Aires), PAD-UFES-20 (foto da smartphone, Brasile), BALD (lesioni acrali), le cheratosi seborroiche cilene, DERM12345 (Turchia) e MSKCC Skin Tone: in tutto 21.973 immagini, 8,54 GB.
+- **Perché non sta nel catalogo:** ogni collezione è fatta di migliaia di file, uno per immagine. Invece di elencarli tutti, per ogni collezione fissiamo tre cose lette il 27 dicembre: quante immagini ci sono, quanto pesano in tutto e un'impronta dell'elenco. Se l'ISIC cambia la collezione, il comando se ne accorge e si ferma prima di scaricare.
+- **Come controlla le immagini:** l'ISIC non dà un checksum. Facciamo due controlli. Il primo: l'MD5 dei byte deve essere uguale a quello che manda il server, così sappiamo che il trasferimento è andato bene. Il secondo: la dimensione deve essere quella scritta nella scheda dell'immagine. C'è stata una sorpresa: da dicembre l'ISIC aggiunge a ogni file circa 3 kB di dati sulla licenza, che la scheda non conta. La funzione `registered_size` toglie quei blocchi prima di confrontare.
+- **Le etichette:** l'ISIC ha una diagnosi a livelli, da "benigno o maligno" fino al tipo preciso. Decide il livello più profondo che conosciamo: un nevo va in `nv`, il carcinoma squamocellulare in situ in `akiec`, il sarcoma di Kaposi in `other_malignant`. Se c'è solo "benigno" o "maligno", l'immagine va in `other_benign` o `other_malignant`. Una diagnosi mai vista ferma la conversione, invece di finire in silenzio in una classe sbagliata.
+- **Lesioni e pazienti:** quando l'ISIC li dà, teniamo l'ID della lesione e quello del paziente. Se manca l'ID della lesione, ogni immagine conta come una lesione a sé. La divisione resta per lesione, come deciso il 27 dicembre.
+- **Un controllo:** `malignancy_disagreements` elenca dove la nostra malignità differisce da quella dell'ISIC. Sono sempre le cheratosi attiniche: "indeterminate" per l'ISIC, maligne per noi come in HAM10000.
+- **Test:** nove test in `test_isic.py`.
+
 ### `neo/data/cli.py` — il comando `neo-data`
 - **A cosa serve:** è la porta d'ingresso. Ogni sottocomando chiama i moduli giusti:
   - `list`: cosa c'è nel catalogo e cosa è già su disco;
   - `download`: prova di download, o download vero con `--yes`;
-  - `registry`: estrae le immagini e costruisce il registro, per HAM10000, DDI e Derm7pt;
+  - `isic` (P5b): le collezioni dell'archivio ISIC, con la stessa regola della prova;
+  - `registry`: estrae le immagini e costruisce il registro, per HAM10000, DDI, Derm7pt e le sei collezioni ISIC;
   - `duplicates`: cerca i duplicati;
   - `split`: crea la divisione, o la ricontrolla se esiste già;
   - `artifacts`: bordo nero e punteggi di MONET.
@@ -325,7 +335,7 @@ Deciso da Cesar il 28 novembre 2026: tre strumenti insieme.
 ## Numeri a oggi
 | Voce | Valore |
 |------|--------|
-| File di codice | 26 |
-| Righe di codice | circa 4.750 |
-| Test | 139, tutti superati |
-| Comandi | `neo-check`, `neo-data` con 8 sottocomandi, `neo-baseline`, `neo-heads`, `neo-timing` |
+| File di codice | 27 |
+| Righe di codice | circa 5.200 |
+| Test | 148, tutti superati |
+| Comandi | `neo-check`, `neo-data` con 9 sottocomandi, `neo-baseline`, `neo-heads`, `neo-timing` |
