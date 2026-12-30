@@ -558,3 +558,13 @@
 1. Cesar legge e unisce la pull request di P5c.
 2. **P5d:** PH2 e un dataset asiatico, con la prova a vuoto prima di ogni download.
 
+## 2026-12-29 / 30 — M2, pacchetto P5c: Derm Foundation su tutti i registri di P5
+- Cesar ha chiesto perché mancavano i vettori di Derm Foundation. Esistevano solo per HAM10000, perché in TensorFlow sul Mac gira solo sul processore.
+- Calcolati per i nove registri di P5, dal più piccolo al più grande: **37.055 immagini in circa 20 ore e mezza**, 2 secondi a immagine in media. Avanzamento nel pannello Terminale, log in `NEO_DATA_DIR/logs`.
+- **Intoppo:** il 30/12 alle 05:01 la shell del terminale si è riavviata insieme all'app e ha chiuso il calcolo di BCN20000 al 3%. Gli otto registri già fatti erano salvi. Rilanciato con `nohup`, staccato dal terminale; lo script salta i registri già fatti.
+- Ora tutti i registri di P5 hanno i vettori dei cinque backbone. Tabella dei tempi nel riassunto [23_riassunto_M2_P5c.md](23_riassunto_M2_P5c.md).
+- **Word:** `M2_P5c_bcn20000.docx` non è stato ricostruito, per non sovrascrivere quello che Cesar ha già.
+
+### Prossimi passi
+1. Cesar legge e unisce la pull request di P5c (#46).
+2. **P5d:** PH2 e un dataset asiatico, con la prova a vuoto prima di ogni download.

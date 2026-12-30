@@ -76,6 +76,26 @@ Per BCN20000 ho calcolato i vettori dei quattro backbone PyTorch: 4 file nuovi i
 
 In tutto circa un'ora. DINOv2 è stato più lento del solito perché nei primi minuti girava insieme al controllo dei duplicati.
 
+### Derm Foundation su tutti i registri di P5 (29–30/12)
+Su richiesta di Cesar ho calcolato anche i vettori di **Derm Foundation** (6.144 numeri a immagine), che prima esistevano solo per HAM10000. Li ho calcolati per tutti e nove i registri di P5, non solo per BCN20000. Su HAM10000 era stato il migliore con le teste "a distanza" (k-NN, prototipi), e senza i suoi vettori il confronto sui test esterni sarebbe stato incompleto.
+
+Derm Foundation gira in TensorFlow e sul Mac usa solo il processore. Lo script `ml/tf/embed_derm_foundation.py` è lo stesso di P4c: ritaglia il quadrato centrale e lo manda al modello come PNG. Ho calcolato un registro dopo l'altro, dal più piccolo al più grande:
+
+| Registro | Immagini | Tempo | Secondi a immagine |
+|---|---|---|---|
+| Chile SK | 150 | 3 min | 1,2 |
+| DDI | 656 | 12 min | 1,1 |
+| BALD | 666 | 13 min | 1,2 |
+| HIBA | 1.635 | 51 min | 1,9 |
+| Derm7pt | 2.013 | 75 min | 2,2 |
+| PAD-UFES-20 | 2.298 | 79 min | 2,1 |
+| MSKCC Skin Tone | 4.879 | 183 min | 2,2 |
+| DERM12345 | 12.345 | 386 min | 1,9 |
+| BCN20000 | 12.413 | 430 min | 2,1 |
+| **Totale** | **37.055** | **circa 20 ore e mezza** | **2,0** |
+
+Le immagini piccole vanno più veloci: su HAM10000 erano 3 secondi a immagine. Il primo tentativo su BCN20000 si è fermato al 3%, perché la shell del terminale si è riavviata insieme all'app. L'ho rilanciato staccato dal terminale (`nohup`), e lo script salta i registri che hanno già i vettori. Ora **tutti i registri di P5 hanno i vettori dei cinque backbone**.
+
 ## Duplicati
 Ho cercato i quasi duplicati su tutti i dieci registri insieme (BCN20000, HAM10000, DDI, Derm7pt e le sei collezioni ISIC): 47.070 immagini, stesso metodo usato per HAM10000 (miniatura 32 × 32, soglia 3 livelli di grigio).
 
