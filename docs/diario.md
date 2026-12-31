@@ -606,3 +606,17 @@
 1. Cesar legge e unisce la pull request di P6. Si chiudono le issue #12, #13 e #36.
 2. Chiudere la milestone M2 su GitHub, con il permesso di Cesar.
 3. **Milestone 3:** fine-tuning contro il riferimento PanDerm + logistica, calibrazione e "non so", valutazione esterna per registro.
+
+## 2026-12-31 — M3, pacchetto P1: piano del fine-tuning e prova dei tempi
+- Cesar ha unito la pull request di P6 (#48) e la Milestone 2 è chiusa. **Milestone 3 divisa in sette pacchetti:** P1 fine-tuning (#15), P2 calibrazione e "non so" (#17), P3 test esterni (#19), P4 America Latina e lesioni acrali (#33), P5 spiegazioni (#18), P6 segmentazione (#16), P7 chiusura. Cesar ha scelto di partire da P1. Nuovo branch `m3-p1-fine-tuning`.
+- **Piano scritto e salvato prima di ogni risultato** ([27_piano_M3_P1.md](27_piano_M3_P1.md)): candidati, impostazioni, regola di scelta. Il test ufficiale ISIC 2018 (circa 1.500 immagini, già su disco, nessuna lesione in comune) serve a confermare; il test di HAM10000 resta chiuso.
+- **Codice:** `ml/neo/finetune.py` (ultimi 4 blocchi e LoRA, partenza dalla logistica congelata; `neo-finetune`) e `ml/neo/crop.py` (`neo-crop`). 12 test nuovi; **175 test superati**.
+- **Prova del ritaglio sulla lesione:** accuratezza bilanciata +0,014, avanti nell'84% dei rimescolamenti: sotto la soglia del 95%, non entra. AUC maligno +0,011, avanti nel 99,8%: si riprova in P6.
+- **Tempi:** PanDerm 0,067 s per immagine con gli ultimi 4 blocchi e 0,122 s con LoRA. Totale stimato 26–31 ore a velocità normale.
+- **Intoppi:** DINOv2 con LoRA a gruppi di 32 ha riempito la memoria ed è stato fermato; ora i gruppi sono da 16. Il Risparmio energetico del Mac è attivo con l'alimentatore e raddoppia circa i tempi.
+- Issue notate da aggiornare, con il permesso di Cesar: #17 (il test di BCN20000 su Figshare non ha diagnosi) e #19 (cita PH2, manca DDI-2).
+
+### Prossimi passi
+1. Cesar decide se spegnere il Risparmio energetico con l'alimentatore e dà l'ok ai calcoli lunghi.
+2. Scelta del passo per le due ricette (circa 10–11 ore), poi i modelli finali e il registro di ISIC 2018.
+3. A fine pacchetto: riassunto, Word, schede del codice, README, dashboard, pull request.

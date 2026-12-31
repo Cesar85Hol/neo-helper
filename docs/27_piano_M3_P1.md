@@ -57,5 +57,43 @@ La log-loss bilanciata si riporta per tutti, ma non decide al punto 3: le probab
 - **Griglia piccola:** tre passi per ricetta. Se il migliore è al bordo, si dice.
 - I pesi di PanDerm modificati **non si pubblicano** (CC BY-NC-ND): restano in `NEO_DATA_DIR`.
 
-## Prove dei tempi
-Da riempire con le misure, prima di lanciare i calcoli lunghi.
+## Prove dei tempi (31 dicembre 2026)
+Pochi passi di addestramento per ricetta sulla GPU del Mac, senza salvare nulla (`neo-finetune timing`).
+
+| Modello e ricetta | Gruppi da | Addestramento, per immagine | Previsione, per immagine | Memoria | Condizioni |
+|---|---|---|---|---|---|
+| PanDerm, ultimi 4 blocchi | 32 | **0,067 s** | 0,050 s | 5,4 GB | a batteria, macchina libera |
+| PanDerm, LoRA | 32 | **0,126 s** | 0,055 s | 15,1 GB | a batteria, macchina libera |
+| PanDerm, LoRA | 16 | **0,122 s** | 0,054 s | 8,7 GB | a batteria, macchina libera |
+| PanDerm, ultimi 4 blocchi | 16 | 0,125 s | 0,090 s | 3,3 GB | con alimentatore |
+
+**Il Mac va circa due volte più piano con l'alimentatore.** Il Risparmio energetico è attivo quando è in carica e spento a batteria. Lo si vede dalle impostazioni e dalle due misure degli ultimi 4 blocchi, che però differiscono anche nella dimensione dei gruppi ⚠️.
+
+**DINOv2 non ha ancora una misura pulita:** le prove sono state disturbate da altri calcoli e dalla memoria piena. In M2 era 1,3 volte più lento di PanDerm in sola previsione; la stima qui sotto usa quel rapporto ⚠️.
+
+### Stima dei calcoli lunghi, al massimo di 10 epoche
+| Calcolo | Prove | Velocità normale |
+|---|---|---|
+| Scelta del passo, ultimi 4 blocchi | 3 | circa 4 ore |
+| Scelta del passo, LoRA | 3 | circa 6 ore e mezza |
+| Modelli finali, ultimi 4 blocchi | 3 semi | fino a 4 ore |
+| Modelli finali, LoRA | 3 semi | fino a 7 ore |
+| DINOv2 con la ricetta migliore | 3 semi | 5–10 ore ⚠️ |
+| **Totale** | | **circa 26–31 ore** |
+
+Con il Risparmio energetico attivo i tempi circa raddoppiano. Se l'epoca migliore arriva prima della decima, i modelli finali costano meno. Sono prove brevi: su ore di calcolo il Mac può rallentare per il calore ⚠️.
+
+## Risultato della prova C: il ritaglio
+Confronto appaiato in validazione, stessa testa (`logistic_la`), ritaglio quadrato con il 20% di margine (`neo-crop`). Il riferimento si riproduce esatto.
+
+| Misura | Immagine intera | Ritaglio | Differenza | Ritaglio avanti |
+|---|---|---|---|---|
+| Accuratezza bilanciata | 0,785 | 0,800 | +0,014 [−0,013; +0,045] | 84,2% |
+| AUC maligno/benigno | 0,929 | 0,940 | +0,011 [+0,003; +0,018] | 99,8% |
+| Log-loss bilanciata (più bassa è meglio) | 0,584 | 0,520 | −0,064 | intervallo non calcolato |
+
+**Per la regola 5 il ritaglio non entra:** serviva il 95% sull'accuratezza bilanciata, siamo all'84%. Il segnale sulla malignità però è costante. La regola non si cambia dopo aver visto il risultato; il ritaglio si riprova in P6, su dati diversi. ⚠️ Le maschere sono quelle pubblicate con il dataset: un segmentatore automatico, meno preciso, potrebbe dare di meno.
+
+## Precisazioni aggiunte dopo il primo piano
+- **2026-12-31 — gruppi da 16 immagini** per tutte le ricette. Il primo piano non lo diceva. Per LoRA 32 non è più veloce e occupa quasi il doppio della memoria.
+- **2026-12-31 — DINOv2** usa il passo e le epoche scelti per PanDerm, senza una sua ricerca. Il confronto è quindi un po' a suo sfavore, e va detto.
