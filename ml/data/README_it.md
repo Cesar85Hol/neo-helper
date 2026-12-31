@@ -30,6 +30,7 @@ Dalla cartella `ml/`:
 | Dare un punteggio agli artefatti | `uv run neo-data artifacts ham10000` |
 | Collezioni dell'ISIC Archive: prova a vuoto, poi download (P5b) | `uv run neo-data isic all` · `uv run neo-data isic hiba --yes` |
 | BCN20000: prova a vuoto, poi download e registro (P5c) | `uv run neo-data download bcn20000` · `uv run neo-data download bcn20000 --yes` · `uv run neo-data registry bcn20000` |
+| Data card di tutti i registri (P6) | `uv run neo-data datacard` |
 
 Un file già presente con dimensione e checksum giusti non viene riscaricato. Un download che non corrisponde al catalogo viene rifiutato e cancellato.
 
@@ -143,3 +144,7 @@ Un file CSV per dataset in `registry/`, una riga per immagine, **le stesse colon
 **BCN20000** (12.413 immagini, 3.576 lesioni): le 8 classi passano direttamente alle etichette comuni (`AK` → `akiec`, `SCC` → `scc`). Il paper dice che ogni tumore maligno è confermato dall'istologia, quindi `label_source` è `histology` per MEL, BCC e SCC e `unknown` per le altre. Non è detto se `SCC` comprenda il carcinoma in situ.
 
 **DDI-2** (665 foto cliniche di 550 pazienti che si dichiarano asiatici, tutte con istologia): etichette da `diagnosis_general`; il carcinoma spinocellulare in situ va in `akiec`, l'invasivo in `scc`; la cheratosi attinica va in `akiec` anche se DDI-2 la chiama benigna. Si tiene l'ID del paziente, ogni foto conta come una lesione a sé. Fototipo come scritto (`3`, o `3-4` quando ne sono scritti due); `ethnicity_self_reported` è l'origine descritta dal paziente, o `Asian` quando manca.
+
+## Data card (pacchetto P6)
+
+`neo-data datacard` conta, dai registri, che cosa contiene ogni dataset: immagini, lesioni, pazienti, modalità, diagnosi e come sono confermate, fototipi di Fitzpatrick e come sono stati valutati, sesso, età, sedi, centri, paesi, licenze e DOI. I valori che la fonte non dà sono contati come `unknown`, mai indovinati. Scrive `registry/data_card.json` (una scheda completa per registro) e `registry/data_card.csv` (riassunto) in `NEO_DATA_DIR`; non legge nessuna immagine. La scheda commentata è in [`docs/25_data_card_M2.md`](../../docs/25_data_card_M2.md), e la dashboard della M2 ne mostra un esempio nella scheda Dati.

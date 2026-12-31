@@ -47,22 +47,24 @@ Deliverable: `01_stato_dell_arte.md` completo + tabella comparativa dei risultat
 - [x] Dataset e studi su pelli non chiare per la RQ6 (M1.12, [09_pelli_non_chiare.md](09_pelli_non_chiare.md))
 - [x] Tabella comparativa dei risultati (§11 di `01_stato_dell_arte.md`)
 
-### Fase 2 — Dati e baseline (settimane 4–7) · M2
+### Fase 2 — Dati e baseline (settimane 4–7) · M2 ✅ chiusa il 2026-12-31
+Riepilogo per leggere in fretta come siamo usciti dalla M2: [26_chiusura_M2.md](26_chiusura_M2.md), la [data card](25_data_card_M2.md) e la [dashboard interattiva](dashboard/neo_helper_M2.html) (IT/EN/ES).
+
 Deliverable: script di download riproducibili, registro dati con **licenza e fonte per immagine**, notebook EDA, vettori salvati, prime baseline.
 - [x] Ambiente Python (M2.1), con un percorso che funziona anche **solo su CPU** (RQ6)
-- [ ] Download (M2.2):
+- [x] Download (M2.2) — **chiuso il 2026-12-31** con P5d: 11 registri, 47.735 immagini:
   - **HAM10000** (training);
   - test esterni: **BCN20000 da Figshare** (CC BY 4.0), **DDI** (accesso su richiesta), **PAD-UFES-20**, **HIBA**, **Derm7pt**, **DDI-2** (pazienti asiatici); ~~PH2~~ tolto il 2026-12-31;
   - per la RQ6: **BALD** (acrali), **MSKCC Skin Tone**, cheratosi cilene;
   - **annotazioni di Chanda** (Figshare).
   
-  ISIC 2019 completo **dopo** la baseline. Verificare le licenze di DDI, PH2 e Derm7pt.
+  ISIC 2019 completo **dopo** la baseline. Licenze di DDI e Derm7pt verificate (P5a); PH2 tolto.
   - **P5a fatto il 2026-12-26** ([riassunto](21_riassunto_M2_P5a.md)): DDI (656 foto cliniche, fototipo in tre gruppi) e Derm7pt (1.011 casi, clinica + dermoscopica) nel registro, licenze lette per intero, vettori dei quattro backbone PyTorch calcolati. Restano ISIC (P5b), BCN20000 (P5c), PH2 e un dataset asiatico (P5d).
   - **P5b fatto il 2026-12-28** ([riassunto](22_riassunto_M2_P5b.md)): sei collezioni dell'archivio ISIC (HIBA, PAD-UFES-20, BALD, cheratosi cilene, DERM12345, MSKCC Skin Tone; 21.973 immagini, 8,54 GB) scaricate con il nuovo `neo-data isic` e convertite nel registro, con ID di lesione e paziente dove ci sono; la divisione resta per lesione. Vettori dei quattro backbone PyTorch calcolati; nessun duplicato tra dataset diversi, ma 13 foto doppie con diagnosi in conflitto in PAD-UFES-20. Restano BCN20000 (P5c), PH2 e un dataset asiatico (P5d).
   - **P5c fatto il 2026-12-28** ([riassunto](23_riassunto_M2_P5c.md)): BCN20000 da Figshare (CC BY 4.0), solo la parte con diagnosi: 12.413 immagini, 3.576 lesioni, 6,37 GB. Vettori dei quattro backbone PyTorch calcolati. Nessun duplicato con gli altri nove registri; dentro BCN20000 tre lesioni registrate due volte, una con melanoma e nevo. Restano PH2 e un dataset asiatico (P5d).
   - **P5d il 2026-12-31** ([riassunto](24_riassunto_M2_P5d.md)): **DDI-2** (Stanford, 665 foto cliniche di 550 pazienti asiatici, tutte con istologia) scaricato a mano da Cesar e convertito nel registro; vettori dei cinque backbone; nessun duplicato con gli altri dieci registri. Prima, il 29–30/12, i vettori di Derm Foundation per tutti i registri di P5. **PH2 tolto** (decisione di Cesar del 2026-12-31): il sito di Porto non esiste più, il link degli autori è morto e le copie di terzi non si usano (le condizioni vietano la ridistribuzione).
-- [ ] Registro dati comune (campi del §4.1 di `05_scelte_e_pipeline.md`), compresi `license` e `source`
-- [ ] EDA (M2.3) — fatta per HAM10000 il 2026-11-14 ([11_eda_ham10000.md](11_eda_ham10000.md)); controllo degli artefatti fatto il 2026-11-17; restano i duplicati tra dataset (pacchetto P5):
+- [x] Registro dati comune (campi del §4.1 di `05_scelte_e_pipeline.md`), compresi `license` e `source` — 23 colonne, un convertitore per dataset, controllato prima di ogni salvataggio
+- [x] EDA (M2.3) — fatta per HAM10000 il 2026-11-14 ([11_eda_ham10000.md](11_eda_ham10000.md)); controllo degli artefatti fatto il 2026-11-17; duplicati tra dataset controllati in P5 (nessuna coppia tra registri diversi); **data card** di tutti i registri il 2026-12-31 ([25_data_card_M2.md](25_data_card_M2.md)):
   - classi e squilibrio;
   - duplicati tra dataset (HAM10000 ⊂ ISIC 2018/2019; BCN20000 su ISIC e su Figshare);
   - **controllo degli artefatti con MONET** (penna, righello, adesivo, bordo nero) per classe;

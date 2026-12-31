@@ -30,6 +30,7 @@ From the `ml/` folder:
 | Score image artifacts | `uv run neo-data artifacts ham10000` |
 | ISIC Archive collections: dry run, then download (P5b) | `uv run neo-data isic all` · `uv run neo-data isic hiba --yes` |
 | BCN20000: dry run, then download and registry (P5c) | `uv run neo-data download bcn20000` · `uv run neo-data download bcn20000 --yes` · `uv run neo-data registry bcn20000` |
+| Data card of every registry (P6) | `uv run neo-data datacard` |
 
 A file already present with the right size and checksum is not downloaded again. A download that does not match the catalogue is rejected and deleted.
 
@@ -143,3 +144,7 @@ One CSV file per dataset in `registry/`, one row per image, **the same columns f
 **BCN20000** (12,413 images, 3,576 lesions): the 8 classes map directly to the common labels (`AK` → `akiec`, `SCC` → `scc`). The paper says every malignancy was confirmed by histology, so `label_source` is `histology` for MEL, BCC and SCC and `unknown` for the rest. Whether `SCC` includes in situ carcinoma is not stated.
 
 **DDI-2** (665 clinical photos of 550 self-identified Asian patients, all with histology): labels from `diagnosis_general`; squamous cell carcinoma in situ goes to `akiec`, invasive to `scc`; actinic keratosis goes to `akiec` although DDI-2 calls it benign. The patient ID is kept, each photo counts as its own lesion. Fitzpatrick type as given (`3`, or `3-4` when two types are written); `ethnicity_self_reported` is the self-described background, or `Asian` when there is none.
+
+## Data card (package P6)
+
+`neo-data datacard` counts, from the registries, what every dataset contains: images, lesions, patients, modality, diagnoses and how they are confirmed, Fitzpatrick phototypes and how they were assessed, sex, age, body sites, centres, countries, licences and DOIs. Values the source does not give are counted as `unknown`, never guessed. It writes `registry/data_card.json` (one full card per registry) and `registry/data_card.csv` (overview) in `NEO_DATA_DIR`; no image is read. The commented card is in [`docs/25_data_card_M2.md`](../../docs/25_data_card_M2.md) (Italian), and the M2 dashboard shows an example in its Data tab.

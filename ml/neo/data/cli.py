@@ -11,6 +11,7 @@
     neo-data artifacts ham10000           # score image artifacts (MONET concepts, dark corners)
     neo-data embed ham10000               # image vectors of every frozen backbone, saved once
     neo-data tokens ham10000 --backbones panderm_large --keep-tokens   # P4d: patch tokens too
+    neo-data datacard                     # data card of every registry (P6)
 
 Downloads are a dry run unless ``--yes`` is given.
 """
@@ -26,6 +27,7 @@ from neo import paths
 from neo.data import (
     artifacts,
     bcn20000,
+    datacard,
     ddi,
     ddi2,
     derm7pt,
@@ -215,6 +217,17 @@ def cmd_tokens(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_datacard(_: argparse.Namespace) -> int:
+    cards = datacard.build()
+    with pd.option_context("display.width", 200, "display.max_columns", None):
+        print(datacard.overview(cards).to_string(index=False))
+    full, table = datacard.save(cards)
+    print(f"\n{len(cards)} registries, {sum(c['images'] for c in cards)} images")
+    print(f"Data card written: {full}")
+    print(f"Overview written:  {table}")
+    return 0
+
+
 def cmd_isic(args: argparse.Namespace) -> int:
     keys = sorted(isic.COLLECTIONS) if "all" in args.collections else args.collections
     return isic.run(keys, args.yes)
@@ -278,6 +291,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Also save every token (float16, ~4 GB per ViT-L).",
     )
     tokens.set_defaults(run=cmd_tokens)
+
+    commands.add_parser(
+        "datacard", help="Count what every registry contains (images, phototypes, sites, licences)."
+    ).set_defaults(run=cmd_datacard)
 
     args = parser.parse_args(argv)
     return args.run(args)

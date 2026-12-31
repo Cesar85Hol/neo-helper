@@ -585,3 +585,24 @@
 2. Chiudere la Milestone 2 (P6, #36), poi la Milestone 3.
 
 - **Decisione di Cesar, 31/12: PH2 si toglie.** Non si scrive agli autori. Aggiornati roadmap, domande di ricerca (H1c senza PH2), riassunto di P5d e dashboard. Il Word `M2_P5d_ddi2.docx` già consegnato non è stato ricostruito: dice ancora "in sospeso".
+
+## 2026-12-31 — M2, pacchetto P6: data card e chiusura della Milestone 2
+- Cesar ha unito la pull request di P5d (#47). Nuovo branch `m2-p6-closing`.
+- **Issue #12** aggiornata con il permesso di Cesar: spuntati gli accessi (DDI, Derm7pt, Derm Foundation), aggiunta la nota su PH2 tolto e sui dataset entrati in P5.
+- **Data card (resto della #13):** nuovo `ml/neo/data/datacard.py` e `neo-data datacard`. Per ogni registro conta, dal registro stesso, immagini, lesioni, pazienti, modalità, diagnosi e conferma, fototipi e come sono valutati, sesso, età, sedi, centri, paesi, licenze e DOI. Quello che la fonte non dice è "sconosciuto", mai indovinato. 5 test nuovi; **163 test superati**.
+- **Cosa dice la data card:**
+  - il training non ha fototipi;
+  - le pelli V–VI con diagnosi vera sono poco più di 200 immagini;
+  - la quota di maligne va dallo 0% al 79% tra i registri;
+  - lo spinocellulare manca in HAM10000.
+  
+  Commento in [25_data_card_M2.md](25_data_card_M2.md).
+- **Dashboard:** nella scheda Dati c'è la tabella degli 11 registri e, come esempio, la scheda completa del registro scelto (richiesta di Cesar). Nessuna immagine. Pacchetti P1–P6 tutti "fatto".
+- **Risorse:** `02_risorse.md` con dimensioni e licenze verificate. Aggiunti DERM12345 e DDI-2, PH2 barrato. ⚠️ Il DOI di HIBA scritto prima (10.34970/587329) non è quello della collezione usata (10.34970/559884).
+- **Roadmap:** Fase 2 spuntata e chiusa. Riassunto di uscita in [26_chiusura_M2.md](26_chiusura_M2.md).
+- **Word nuovi:** `M2_P6_chiusura_M2.docx`, `M2_P6_data_card.docx`, `M2_P6_schede_del_codice.docx`.
+
+### Prossimi passi
+1. Cesar legge e unisce la pull request di P6. Si chiudono le issue #12, #13 e #36.
+2. Chiudere la milestone M2 su GitHub, con il permesso di Cesar.
+3. **Milestone 3:** fine-tuning contro il riferimento PanDerm + logistica, calibrazione e "non so", valutazione esterna per registro.
