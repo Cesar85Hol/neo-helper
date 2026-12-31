@@ -582,5 +582,6 @@
 
 ### Prossimi passi
 1. Cesar legge e unisce la pull request di P5d.
-2. Se vuole PH2: scrivere agli autori di Porto.
-3. Chiudere il pacchetto 5 con un riassunto, poi la Milestone 3.
+2. Chiudere la Milestone 2 (P6, #36), poi la Milestone 3.
+
+- **Decisione di Cesar, 31/12: PH2 si toglie.** Non si scrive agli autori. Aggiornati roadmap, domande di ricerca (H1c senza PH2), riassunto di P5d e dashboard. Il Word `M2_P5d_ddi2.docx` già consegnato non è stato ricostruito: dice ancora "in sospeso".

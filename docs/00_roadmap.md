@@ -6,7 +6,7 @@
 Titolo iniziale (ottobre 2026): *"Un sistema multi-agente per il supporto alla diagnosi dermatoscopica di lesioni melanocitiche: classificazione, spiegabilità e orchestrazione tramite Model Context Protocol"*.
 
 ## Domande di ricerca (confermate il 2026-11-10 — dettagli in [07_domande_di_ricerca.md](07_domande_di_ricerca.md))
-- **RQ1 — Vedere:** quanto rende PanDerm congelato con una testa lineare rispetto a DINOv2, ImageNet e Derm Foundation, su HAM10000 e su test esterni (BCN20000, DDI, PAD-UFES-20, HIBA, PH2, Derm7pt)? Quanto si perde con un backbone a licenza libera?
+- **RQ1 — Vedere:** quanto rende PanDerm congelato con una testa lineare rispetto a DINOv2, ImageNet e Derm Foundation, su HAM10000 e su test esterni (BCN20000, DDI, DDI-2, PAD-UFES-20, HIBA, Derm7pt)? PH2 è stato tolto il 2026-12-31. Quanto si perde con un backbone a licenza libera?
 - **RQ2 — Dubitare:** calibrazione e insiemi conformal permettono di dire "non so" in modo affidabile su lesioni mai viste, centri nuovi e fototipi diversi? A quale costo in invii allo specialista?
 - **RQ3 — Spiegare:** le spiegazioni (criteri dermoscopici, heatmap, casi simili) sono fedeli al modello e concordano con le annotazioni dei dermatologi?
 - **RQ4 — Coordinare:** un agente con tool MCP e un critico a regole produce report tracciabili senza numeri inventati? Il multi-agente (v3) vale il suo costo rispetto all'agente singolo (v2)?
@@ -52,7 +52,7 @@ Deliverable: script di download riproducibili, registro dati con **licenza e fon
 - [x] Ambiente Python (M2.1), con un percorso che funziona anche **solo su CPU** (RQ6)
 - [ ] Download (M2.2):
   - **HAM10000** (training);
-  - test esterni: **BCN20000 da Figshare** (CC BY 4.0), **DDI** (accesso su richiesta), **PAD-UFES-20**, **HIBA**, **PH2**, **Derm7pt**;
+  - test esterni: **BCN20000 da Figshare** (CC BY 4.0), **DDI** (accesso su richiesta), **PAD-UFES-20**, **HIBA**, **Derm7pt**, **DDI-2** (pazienti asiatici); ~~PH2~~ tolto il 2026-12-31;
   - per la RQ6: **BALD** (acrali), **MSKCC Skin Tone**, cheratosi cilene;
   - **annotazioni di Chanda** (Figshare).
   
@@ -60,7 +60,7 @@ Deliverable: script di download riproducibili, registro dati con **licenza e fon
   - **P5a fatto il 2026-12-26** ([riassunto](21_riassunto_M2_P5a.md)): DDI (656 foto cliniche, fototipo in tre gruppi) e Derm7pt (1.011 casi, clinica + dermoscopica) nel registro, licenze lette per intero, vettori dei quattro backbone PyTorch calcolati. Restano ISIC (P5b), BCN20000 (P5c), PH2 e un dataset asiatico (P5d).
   - **P5b fatto il 2026-12-28** ([riassunto](22_riassunto_M2_P5b.md)): sei collezioni dell'archivio ISIC (HIBA, PAD-UFES-20, BALD, cheratosi cilene, DERM12345, MSKCC Skin Tone; 21.973 immagini, 8,54 GB) scaricate con il nuovo `neo-data isic` e convertite nel registro, con ID di lesione e paziente dove ci sono; la divisione resta per lesione. Vettori dei quattro backbone PyTorch calcolati; nessun duplicato tra dataset diversi, ma 13 foto doppie con diagnosi in conflitto in PAD-UFES-20. Restano BCN20000 (P5c), PH2 e un dataset asiatico (P5d).
   - **P5c fatto il 2026-12-28** ([riassunto](23_riassunto_M2_P5c.md)): BCN20000 da Figshare (CC BY 4.0), solo la parte con diagnosi: 12.413 immagini, 3.576 lesioni, 6,37 GB. Vettori dei quattro backbone PyTorch calcolati. Nessun duplicato con gli altri nove registri; dentro BCN20000 tre lesioni registrate due volte, una con melanoma e nevo. Restano PH2 e un dataset asiatico (P5d).
-  - **P5d il 2026-12-31** ([riassunto](24_riassunto_M2_P5d.md)): **DDI-2** (Stanford, 665 foto cliniche di 550 pazienti asiatici, tutte con istologia) scaricato a mano da Cesar e convertito nel registro; vettori dei cinque backbone; nessun duplicato con gli altri dieci registri. Prima, il 29–30/12, i vettori di Derm Foundation per tutti i registri di P5. **PH2 in sospeso:** il sito di Porto non esiste più e il link degli autori è morto; le copie di terzi non si usano (le condizioni vietano la ridistribuzione).
+  - **P5d il 2026-12-31** ([riassunto](24_riassunto_M2_P5d.md)): **DDI-2** (Stanford, 665 foto cliniche di 550 pazienti asiatici, tutte con istologia) scaricato a mano da Cesar e convertito nel registro; vettori dei cinque backbone; nessun duplicato con gli altri dieci registri. Prima, il 29–30/12, i vettori di Derm Foundation per tutti i registri di P5. **PH2 tolto** (decisione di Cesar del 2026-12-31): il sito di Porto non esiste più, il link degli autori è morto e le copie di terzi non si usano (le condizioni vietano la ridistribuzione).
 - [ ] Registro dati comune (campi del §4.1 di `05_scelte_e_pipeline.md`), compresi `license` e `source`
 - [ ] EDA (M2.3) — fatta per HAM10000 il 2026-11-14 ([11_eda_ham10000.md](11_eda_ham10000.md)); controllo degli artefatti fatto il 2026-11-17; restano i duplicati tra dataset (pacchetto P5):
   - classi e squilibrio;
@@ -85,7 +85,7 @@ Deliverable: modello calibrato con "non so", spiegazioni verificate, report di v
   - **concetti MONET** validati su Derm7pt e sulle annotazioni di Chanda;
   - concept bottleneck facoltativo;
   - **casi simili** (k = 16)
-- [ ] **Valutazione esterna** su BCN20000, DDI, PAD-UFES-20, HIBA, PH2, Derm7pt, per fototipo, sede, centro e artefatto; tabella CLEAR Derm (M3.5, RQ1)
+- [ ] **Valutazione esterna** su BCN20000, DDI, DDI-2, PAD-UFES-20, HIBA, Derm7pt, per fototipo, sede, centro e artefatto; tabella CLEAR Derm (M3.5, RQ1)
 - [ ] **Popolazioni latinoamericane e lesioni acrali** (M3.6, RQ6; base: [09_pelli_non_chiare.md](09_pelli_non_chiare.md)):
   - HIBA, PAD-UFES-20, BALD;
   - **adattamento con pochi dati locali** (solo la testa);

@@ -1,9 +1,9 @@
-# Milestone 2, pacchetto 5d — DDI-2 nel registro, PH2 in sospeso
+# Milestone 2, pacchetto 5d — DDI-2 nel registro, PH2 tolto
 
 *Riassunto del 31 dicembre 2026. Branch `m2-p5d-ph2-asian`.*
 
 ## In due righe
-Il dataset asiatico c'è: **DDI-2** di Stanford, **665 foto cliniche di 550 pazienti che si dichiarano asiatici**, tutte con istologia. Cesar l'ha scaricato a mano e ora è nel registro comune, con i vettori dei cinque backbone. **PH2 invece resta in sospeso**: il sito ufficiale di Porto non esiste più e il link di download degli autori non funziona.
+Il dataset asiatico c'è: **DDI-2** di Stanford, **665 foto cliniche di 550 pazienti che si dichiarano asiatici**, tutte con istologia. Cesar l'ha scaricato a mano e ora è nel registro comune, con i vettori dei cinque backbone. **PH2 invece è tolto** (decisione di Cesar del 31/12): il sito ufficiale di Porto non esiste più e il link di download degli autori non funziona.
 
 ## Dove siamo nel pacchetto 5
 
@@ -12,7 +12,7 @@ Il dataset asiatico c'è: **DDI-2** di Stanford, **665 foto cliniche di 550 pazi
 | P5a | DDI e Derm7pt | fatto il 26/12 |
 | P5b | sei collezioni ISIC, con un nuovo programma di download | fatto il 28/12 |
 | P5c | BCN20000 da Figshare; vettori di Derm Foundation per tutto P5 (30/12) | fatto il 28–30/12 |
-| **P5d** | **DDI-2 (pazienti asiatici) e PH2** | **DDI-2 fatto (questo documento); PH2 in sospeso** |
+| **P5d** | **DDI-2 (pazienti asiatici) e PH2** | **DDI-2 fatto (questo documento); PH2 tolto** |
 
 ## La ricerca di un dataset asiatico
 Ho cercato un dataset pubblico di pazienti asiatici, con una licenza chiara e una diagnosi affidabile. I candidati:
@@ -84,13 +84,13 @@ Ho cercato i quasi duplicati su **tutti gli undici registri insieme: 47.735 imma
 - **Dentro DDI-2: nessuna coppia.**
 - **Tra gli altri dieci registri:** nessuna coppia tra dataset diversi, come nel controllo di P5c.
 
-## PH2: perché è in sospeso
+## PH2: perché è tolto
 PH2 (Porto, 200 immagini dermoscopiche: 80 nevi comuni, 80 atipici, 40 melanomi) è nella lista dei test esterni di RQ1.
 - **Il sito ufficiale non c'è più:** la pagina di PH2 e tutto il sito ADDI dell'Università di Porto rispondono "non trovato".
 - **La copia archiviata:** con il permesso di Cesar ho letto la pagina ufficiale com'era a gennaio 2025, su archive.org. Le condizioni d'uso: **solo ricerca e didattica, vietate la ridistribuzione e l'uso commerciale**, citare il paper di Mendonça et al. (EMBC 2013). Il download era un link Dropbox degli autori.
 - **Il link degli autori è morto:** oggi Dropbox risponde con una pagina di errore.
 - **Le copie di terzi** (Kaggle, GitHub, altri Dropbox) non le usiamo: non sono la fonte ufficiale, e le condizioni di PH2 vietano proprio la ridistribuzione.
-- **Strada possibile:** scrivere alla professoressa Teresa Mendonça (Università di Porto), che la pagina indicava come contatto, e chiedere una copia. La mail la deve mandare Cesar.
+- **Decisione (31/12):** Cesar ha deciso di **toglierlo**. Sono solo 200 immagini, e gli altri test esterni coprono bene la dermoscopia (BCN20000, Derm7pt, HIBA, BALD). Non scriviamo agli autori. Restano undici registri.
 
 ## Cosa è cambiato nel codice
 - **Nuovo:** `ml/neo/data/ddi2.py`, il convertitore di DDI-2.
@@ -113,7 +113,6 @@ Tutti i **158 test** passano: 153 di prima più 5 nuovi in `test_ddi2.py`, che u
 ## Cosa resta aperto
 - ⚠️ **Metodo del fototipo in DDI-2:** di persona o sulla foto? Lo dirà il materiale supplementare del paper; per ora "sconosciuto".
 - **Marcatori e righelli di DDI-2:** la fonte li annota a mano. Quando faremo il controllo degli artefatti sui test esterni (M3.5), potremo usarli per verificare il nostro controllo automatico.
-- **PH2:** in sospeso finché non arriva una copia dagli autori.
 - **Pochi melanomi in DDI-2 (4):** per il melanoma sulle pelli non europee restano BALD, HIBA e PAD-UFES-20.
 
 ## Prossimo passo
