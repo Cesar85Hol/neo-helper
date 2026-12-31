@@ -609,7 +609,7 @@
 
 ## 2026-12-31 — M3, pacchetto P1: piano del fine-tuning e prova dei tempi
 - Cesar ha unito la pull request di P6 (#48) e la Milestone 2 è chiusa. **Milestone 3 divisa in sette pacchetti:** P1 fine-tuning (#15), P2 calibrazione e "non so" (#17), P3 test esterni (#19), P4 America Latina e lesioni acrali (#33), P5 spiegazioni (#18), P6 segmentazione (#16), P7 chiusura. Cesar ha scelto di partire da P1. Nuovo branch `m3-p1-fine-tuning`.
-- **Piano scritto e salvato prima di ogni risultato** ([27_piano_M3_P1.md](27_piano_M3_P1.md)): candidati, impostazioni, regola di scelta. Il test ufficiale ISIC 2018 (circa 1.500 immagini, già su disco, nessuna lesione in comune) serve a confermare; il test di HAM10000 resta chiuso.
+- **Piano scritto e salvato prima di ogni risultato** ([27_piano_M3_P1.md](27_piano_M3_P1.md)): candidati, impostazioni, regola di scelta. Il test ufficiale ISIC 2018 (1.511 immagini, già su disco) serve a confermare; il test di HAM10000 resta chiuso.
 - **Codice:** `ml/neo/finetune.py` (ultimi 4 blocchi e LoRA, partenza dalla logistica congelata; `neo-finetune`) e `ml/neo/crop.py` (`neo-crop`). 12 test nuovi; **175 test superati**.
 - **Prova del ritaglio sulla lesione:** accuratezza bilanciata +0,014, avanti nell'84% dei rimescolamenti: sotto la soglia del 95%, non entra. AUC maligno +0,011, avanti nel 99,8%: si riprova in P6.
 - **Tempi:** PanDerm 0,067 s per immagine con gli ultimi 4 blocchi e 0,122 s con LoRA. Totale stimato 26–31 ore a velocità normale.
@@ -620,3 +620,8 @@
 1. Cesar decide se spegnere il Risparmio energetico con l'alimentatore e dà l'ok ai calcoli lunghi.
 2. Scelta del passo per le due ricette (circa 10–11 ore), poi i modelli finali e il registro di ISIC 2018.
 3. A fine pacchetto: riassunto, Word, schede del codice, README, dashboard, pull request.
+
+### 2026-12-31, sera — P1: parte la scelta del passo
+- Cesar ha spento il Risparmio energetico con l'alimentatore e ha dato l'ok alla **sola scelta del passo** (ultimi 4 blocchi e LoRA, tre passi ciascuna). Lanciata staccata dall'app, log in `NEO_DATA_DIR/logs/m3p1_search.log`. Circa 68 minuti di addestramento per ogni prova con gli ultimi 4 blocchi, come stimato. I modelli finali aspettano un altro ok.
+- **Registro di ISIC 2018:** nuovo `ml/neo/data/isic2018_test.py`, 1.511 immagini, 1.222 lesioni. 4 test nuovi, superati.
+- **Correzione:** avevo scritto che ISIC 2018 non ha lesioni in comune con HAM10000 confrontando gli ID, ma i formati sono diversi e il confronto non diceva nulla. Rifatto sulle immagini: nessuna copia.

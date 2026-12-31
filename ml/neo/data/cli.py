@@ -34,6 +34,7 @@ from neo.data import (
     duplicates,
     ham10000,
     isic,
+    isic2018_test,
     registry,
     split,
 )
@@ -47,6 +48,7 @@ REGISTRY_BUILDERS = {
     derm7pt.KEY: derm7pt.build_registry,  # package P5a: external test, clinical + dermoscopic
     bcn20000.KEY: bcn20000.build_registry,  # package P5c: external test, dermoscopic, Barcelona
     ddi2.KEY: ddi2.build_registry,  # package P5d: external test, clinical photos, Asian patients
+    isic2018_test.KEY: isic2018_test.build_registry,  # package M3-P1: confirms the model choice
     # package P5b: ISIC Archive collections, one registry each
     **{key: partial(isic.build_registry, key) for key in isic.COLLECTIONS},
 }

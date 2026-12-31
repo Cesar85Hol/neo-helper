@@ -35,10 +35,10 @@ Accanto c'è una prova a parte, **C, il ritaglio sulla lesione**: stesso modello
 |---|---|---|
 | Addestramento di HAM10000 | 7.005 | Addestrare. Un quinto, **diviso per lesione**, si tiene da parte per scegliere passo ed epoche |
 | Validazione di HAM10000 | 1.509 | Confrontare i candidati già fissati |
-| Test ufficiale ISIC 2018 Task 3 | circa 1.500 | **Confermare** la scelta. Mai usato, nessuna lesione in comune con HAM10000 |
+| Test ufficiale ISIC 2018 Task 3 | circa 1.500 | **Confermare** la scelta. Mai usato; vedi la precisazione in fondo sulle lesioni in comune |
 | Test di HAM10000 | 1.501 | **Chiuso** fino a P3 |
 
-⚠️ ISIC 2018 servirà poi anche a calibrare in P2: questo doppio uso va dichiarato. Viene in gran parte dagli stessi centri di HAM10000 ⚠️, quindi conferma la scelta ma non è un test esterno.
+⚠️ ISIC 2018 servirà poi anche a calibrare in P2: questo doppio uso va dichiarato. Viene in gran parte dagli stessi centri di HAM10000 (1.195 immagini su 1.511; le altre 316 sono segnate "external"), quindi conferma la scelta ma non è un test esterno.
 
 ## La regola di scelta
 1. **Impostazioni:** per D ed E si prendono il passo e l'epoca con la **log-loss bilanciata** più bassa sul quinto tenuto da parte. Poi si riaddestra su tutte le 7.005 immagini con tre semi. Il modello che conta è quello del **primo seme, 2026**; gli altri due dicono quanto il risultato balla. La media dei tre si riporta, ma non decide: triplicherebbe il tempo per caso (RQ6).
@@ -97,3 +97,5 @@ Confronto appaiato in validazione, stessa testa (`logistic_la`), ritaglio quadra
 ## Precisazioni aggiunte dopo il primo piano
 - **2026-12-31 — gruppi da 16 immagini** per tutte le ricette. Il primo piano non lo diceva. Per LoRA 32 non è più veloce e occupa quasi il doppio della memoria.
 - **2026-12-31 — DINOv2** usa il passo e le epoche scelti per PanDerm, senza una sua ricerca. Il confronto è quindi un po' a suo sfavore, e va detto.
+- **2026-12-31 — ISIC 2018 e HAM10000, correzione.** Il piano diceva "nessuna lesione in comune", perché gli ID non coincidono. Era una prova vuota: gli ID del test hanno un altro formato (`HAMTEST_…` invece di `HAM_…`). Il controllo giusto è sulle immagini: con le miniature 32 × 32 e l'MD5 **non c'è nessuna copia** tra i due, né dentro ISIC 2018. ⚠️ Due foto diverse della stessa lesione non si vedrebbero così; ci affidiamo agli organizzatori della gara, che danno i due insiemi come separati.
+- **2026-12-31 — ISIC 2018 ha 1.511 immagini** di 1.222 lesioni. Il file delle etichette ne elenca 1.512: `ISIC_0035068` non è nell'archivio ed è esclusa.
