@@ -411,6 +411,42 @@ TABPFN_25 = Source(
     ),
 )
 
+# BCN20000 (Hernandez-Perez et al., Sci Data 2024): dermoscopic images from the
+# Hospital Clinic of Barcelona. The Figshare copy is CC BY 4.0 (the same images on
+# the ISIC Archive are CC BY-NC). The Figshare API gives no licence; it was read on
+# the landing page. External test only (package P5c).
+BCN20000 = Source(
+    key="bcn20000",
+    title="BCN20000: Dermoscopic Lesions in the Wild",
+    license="CC BY 4.0",
+    license_url="https://creativecommons.org/licenses/by/4.0/",
+    doi="10.6084/m9.figshare.24140028",
+    landing_page="https://doi.org/10.6084/m9.figshare.24140028",
+    version="Figshare v1 (2024-09-19)",
+    checked="2026-12-28",
+    files=(
+        RemoteFile(
+            "bcn_20k_train.csv", f"{_FIGSHARE}/49291684", 945681, "5fd3522a69512dcf5b3c225dc1664ec6"
+        ),
+        RemoteFile(
+            "bcn_20k_test.csv", f"{_FIGSHARE}/49291681", 446244, "4917fd7e99a90a273cb4a853ce7fca2f"
+        ),
+        RemoteFile(
+            "BCN_20k_train.zip",
+            f"{_FIGSHARE}/45833178",
+            6368901290,
+            "2293c9c654a3f76d6506a57ad17cddd1",
+        ),
+        RemoteFile(
+            "BCN_20k_test.zip",
+            f"{_FIGSHARE}/45833172",
+            3327235230,
+            "eeae0d7d675f1ce05250496815c94466",
+            group="test",
+        ),
+    ),
+)
+
 SOURCES: dict[str, Source] = {
     s.key: s
     for s in (
@@ -423,6 +459,7 @@ SOURCES: dict[str, Source] = {
         PANDERM_LARGE,
         DERM_FOUNDATION,
         TABPFN_25,
+        BCN20000,
     )
 }
 

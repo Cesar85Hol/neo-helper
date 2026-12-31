@@ -29,6 +29,7 @@ From the `ml/` folder:
 | Download the MONET weights (dry run without `--yes`) | `uv run neo-data download monet --yes` |
 | Score image artifacts | `uv run neo-data artifacts ham10000` |
 | ISIC Archive collections: dry run, then download (P5b) | `uv run neo-data isic all` · `uv run neo-data isic hiba --yes` |
+| BCN20000: dry run, then download and registry (P5c) | `uv run neo-data download bcn20000` · `uv run neo-data download bcn20000 --yes` · `uv run neo-data registry bcn20000` |
 
 A file already present with the right size and checksum is not downloaded again. A download that does not match the catalogue is rejected and deleted.
 
@@ -61,6 +62,20 @@ The `isic2018_test` group is the official test set of the ISIC 2018 challenge (t
 |-------|------|------|
 | `core` | `annotations_gt.zip`, `metadata_gt.csv`, `README.md` | 12.7 MB |
 | `reader_study` | `metadata_phase1–3.csv`, `Source Data.zip`, `Datasets.zip` | 5.5 MB |
+
+### BCN20000 (package P5c)
+- **What it is:** dermoscopic images from the Hospital Clínic of Barcelona, 2010–2016, chosen to be hard (nails, mucosa, large or poorly pigmented lesions) (Hernández-Pérez et al., Scientific Data 2024).
+- **Source:** Figshare, DOI [10.6084/m9.figshare.24140028](https://doi.org/10.6084/m9.figshare.24140028), version 1 of 2024-09-19.
+- **Licence:** CC BY 4.0, read on the Figshare page on 2026-12-28 (the Figshare API leaves the licence empty). The same images on the ISIC Archive are CC BY-NC: download them from Figshare.
+- **How to download:** automatic.
+
+| Group | File | Size |
+|-------|------|------|
+| `core` | `BCN_20k_train.zip` (12,413 images with a diagnosis) | 6.37 GB |
+| `core` | `bcn_20k_train.csv`, `bcn_20k_test.csv` | 1.4 MB |
+| `test` | `BCN_20k_test.zip` (6,533 images, no public diagnosis) | 3.33 GB |
+
+Only the `core` group is used: the test images have no diagnosis, so they cannot measure accuracy.
 
 ### MONET (model weights)
 - **What it is:** CLIP ViT-L/14 trained on dermatology images and text (Kim et al., Nature Medicine 2024); used to score concepts.
@@ -121,3 +136,5 @@ One CSV file per dataset in `registry/`, one row per image, **the same columns f
 **DDI** (656 clinical photos, all with histology): phototype in three groups (`1-2`, `3-4`, `5-6`); no patient, lesion, age, sex or site in the public metadata, so each image counts as its own lesion. **Derm7pt** (1,011 cases, 2,013 images): one clinical and one dermoscopic image per case, with the case as lesion (9 cases have only the dermoscopic one); `label_source` is `histology` for excised lesions, `follow_up` or `unknown` otherwise; the seven-point criteria are in `registry/derm7pt_criteria.csv`.
 
 **ISIC collections**: the label comes from the deepest level of the ISIC diagnosis hierarchy (`diagnosis_3`, else `diagnosis_2`, else only benign or malignant → `other_benign` / `other_malignant`). Actinic keratoses are "indeterminate" for ISIC and malignant for us (`akiec`), so the counts of malignant images differ. `lesion_id` and `patient_id` come from ISIC when given; without a lesion ID each image counts as its own lesion. The split stays by lesion (decided on 2026-12-27). `modality` is `smartphone` for PAD-UFES-20.
+
+**BCN20000** (12,413 images, 3,576 lesions): the 8 classes map directly to the common labels (`AK` → `akiec`, `SCC` → `scc`). The paper says every malignancy was confirmed by histology, so `label_source` is `histology` for MEL, BCC and SCC and `unknown` for the rest. Whether `SCC` includes in situ carcinoma is not stated.

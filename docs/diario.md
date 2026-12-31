@@ -543,3 +543,28 @@
 1. Cesar legge e unisce la pull request di P5b.
 2. **P5c:** BCN20000 da Figshare (prova a vuoto, poi il permesso) e i suoi duplicati contro i nove registri.
 3. **P5d:** PH2 e un dataset asiatico.
+
+## 2026-12-28 — M2, pacchetto P5c: BCN20000 nel registro
+- Cesar ha unito la pull request di P5b (#45) e ha esteso la regola dei duplicati: una copia sola anche in HIBA e DERM12345.
+- **Licenza:** l'API di Figshare oggi lascia vuoto il campo; la pagina pubblica dice CC BY 4.0, come il 9/11.
+- **Download:** con il permesso di Cesar solo la parte con diagnosi (6,37 GB, MD5 giusti). Il CSV di test conferma che le 6.533 immagini di test non hanno diagnosi: lo zip di test (3,33 GB) resta su Figshare.
+- **Codice:** BCN20000 nel catalogo (`sources.py`, gruppo `test` a parte), nuovo convertitore `ml/neo/data/bcn20000.py`, `neo-data registry bcn20000`. 5 test nuovi in `test_bcn20000.py`; 153 test superati.
+- **Registro:** 12.413 immagini, 3.576 lesioni, 6.834 maligne per noi; istologia per MEL, BCC e SCC. ⚠️ Non è detto se SCC comprenda l'in situ.
+- **Vettori** dei quattro backbone PyTorch: circa un'ora.
+- **Duplicati** su dieci registri (47.070 immagini): nessuno tra BCN20000 e gli altri. Dentro: 140 coppie della stessa lesione; 10 file identici sotto due lesioni (tre lesioni registrate due volte, una con melanoma e nevo ⚠️); 5 falsi allarmi dovuti al bordo nero. Vale la regola del 28/12.
+- **Documenti:** riassunto [23_riassunto_M2_P5c.md](23_riassunto_M2_P5c.md), due Word nuovi: `M2_P5c_bcn20000.docx` e `M2_P5c_schede_del_codice.docx`; README nelle tre lingue, roadmap, schede del codice, dashboard.
+
+### Prossimi passi
+1. Cesar legge e unisce la pull request di P5c.
+2. **P5d:** PH2 e un dataset asiatico, con la prova a vuoto prima di ogni download.
+
+## 2026-12-29 / 30 — M2, pacchetto P5c: Derm Foundation su tutti i registri di P5
+- Cesar ha chiesto perché mancavano i vettori di Derm Foundation. Esistevano solo per HAM10000, perché in TensorFlow sul Mac gira solo sul processore.
+- Calcolati per i nove registri di P5, dal più piccolo al più grande: **37.055 immagini in circa 20 ore e mezza**, 2 secondi a immagine in media. Avanzamento nel pannello Terminale, log in `NEO_DATA_DIR/logs`.
+- **Intoppo:** il 30/12 alle 05:01 la shell del terminale si è riavviata insieme all'app e ha chiuso il calcolo di BCN20000 al 3%. Gli otto registri già fatti erano salvi. Rilanciato con `nohup`, staccato dal terminale; lo script salta i registri già fatti.
+- Ora tutti i registri di P5 hanno i vettori dei cinque backbone. Tabella dei tempi nel riassunto [23_riassunto_M2_P5c.md](23_riassunto_M2_P5c.md).
+- **Word:** `M2_P5c_bcn20000.docx` non è stato ricostruito, per non sovrascrivere quello che Cesar ha già.
+
+### Prossimi passi
+1. Cesar legge e unisce la pull request di P5c (#46).
+2. **P5d:** PH2 e un dataset asiatico, con la prova a vuoto prima di ogni download.
