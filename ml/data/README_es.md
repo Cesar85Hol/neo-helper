@@ -87,9 +87,12 @@ Solo se usa el grupo `core`: las imágenes de prueba no tienen diagnóstico, as�
 | Conjunto | Archivo en `raw/` | Licencia | Restricciones |
 |----------|-------------------|----------|---------------|
 | **DDI** (Stanford) | `ddi/ddidiversedermatologyimages.zip` (226 MB) | Stanford Research Use Agreement | Solo investigación personal no comercial; no se puede publicar ni compartir nada del dataset (imágenes incluidas), ni el enlace de descarga; prohibidas las obras derivadas; prohibido intentar reidentificar a las personas; cada usuario se registra por su cuenta; Stanford puede pedir que se borre toda copia. Acuerdo leído completo el 2026-12-26 |
+| **DDI-2** (Stanford) | `ddi2/DDI2_ Diverse Dermatology Images- 2_files.zip` (658 MB) y los dos archivos CSV | Stanford DDI-2 Research Use Agreement | Mismas condiciones que DDI (investigación personal no comercial, nada publicado ni compartido, sin obras derivadas, sin reidentificación). Acuerdo leído completo el 2026-12-31 |
 | **Derm7pt** | `derm7pt/release_v0.zip` (152 MB) | CC BY-NC-ND 4.0 | Solo uso académico no comercial; imágenes no redistribuidas; todos los derechos quedan al Dr. Giuseppe Argenziano |
 
 Conversores desde el paquete P5a: `neo-data registry ddi` y `neo-data registry derm7pt`. Los dos son **conjuntos de prueba externos**: nunca se usan para entrenar ni ajustar. Las imágenes de DDI nunca aparecen en documentos ni dashboards (solo números), porque el acuerdo prohíbe publicar cualquier parte del dataset.
+
+El paquete P5d añade `neo-data registry ddi2`: DDI-2 es un conjunto de prueba externo con las mismas reglas que DDI (ninguna imagen en documentos ni dashboards). El conversor comprueba cada imagen con el MD5 de la lista de archivos de DDI-2.
 
 ### Colecciones del ISIC Archive (paquete P5b)
 Descargadas con `neo-data isic <clave>` desde la API pública del ISIC Archive, un JPEG por imagen. Cada colección está fijada en `neo/data/isic.py` (número de imágenes, tamaño total, huella de la lista de imágenes, leídos el 2026-12-27): el comando se detiene si la colección cambió. Cada imagen se controla con el MD5 del servidor y con su tamaño sin los bloques de licencia (XMP e IPTC, unos 3,2 kB) que el ISIC añade a los archivos servidos.
@@ -138,3 +141,5 @@ Un archivo CSV por conjunto de datos en `registry/`, una fila por imagen, **las 
 **Colecciones ISIC**: la etiqueta viene del nivel más profundo de la jerarquía diagnóstica ISIC (`diagnosis_3`, si no `diagnosis_2`, si no solo benigno o maligno → `other_benign` / `other_malignant`). Las queratosis actínicas son "indeterminadas" para el ISIC y malignas para nosotros (`akiec`), por eso los recuentos de imágenes malignas difieren. `lesion_id` y `patient_id` vienen del ISIC cuando existen; sin ID de lesión cada imagen cuenta como una lesión. La partición sigue siendo por lesión (decidido el 2026-12-27). `modality` es `smartphone` para PAD-UFES-20.
 
 **BCN20000** (12.413 imágenes, 3.576 lesiones): las 8 clases pasan directamente a las etiquetas comunes (`AK` → `akiec`, `SCC` → `scc`). El artículo dice que todo tumor maligno está confirmado por histología, así que `label_source` es `histology` para MEL, BCC y SCC y `unknown` para las demás. No se dice si `SCC` incluye el carcinoma in situ.
+
+**DDI-2** (665 fotos clínicas de 550 pacientes que se declaran asiáticos, todas con histología): etiquetas de `diagnosis_general`; el carcinoma espinocelular in situ va a `akiec`, el invasivo a `scc`; la queratosis actínica va a `akiec` aunque DDI-2 la llama benigna. Se conserva el ID del paciente, cada foto cuenta como una lesión propia. Fototipo tal como está escrito (`3`, o `3-4` cuando hay dos); `ethnicity_self_reported` es el origen descrito por el paciente, o `Asian` cuando falta.

@@ -87,9 +87,12 @@ Only the `core` group is used: the test images have no diagnosis, so they cannot
 | Dataset | File in `raw/` | Licence | Constraints |
 |---------|----------------|---------|-------------|
 | **DDI** (Stanford) | `ddi/ddidiversedermatologyimages.zip` (226 MB) | Stanford Research Use Agreement | Personal non-commercial research only; nothing of the dataset (images included) may be published or shared, nor the download link; no derivative works; no attempt to re-identify anyone; every user registers individually; Stanford may ask for every copy to be deleted. Agreement read in full on 2026-12-26 |
+| **DDI-2** (Stanford) | `ddi2/DDI2_ Diverse Dermatology Images- 2_files.zip` (658 MB) and the two CSV files | Stanford DDI-2 Research Use Agreement | Same terms as DDI (personal non-commercial research, nothing published or shared, no derivative works, no re-identification). Agreement read in full on 2026-12-31 |
 | **Derm7pt** | `derm7pt/release_v0.zip` (152 MB) | CC BY-NC-ND 4.0 | Academic, non-commercial use only; images not redistributed; Dr. Giuseppe Argenziano keeps all rights |
 
 Converters since package P5a: `neo-data registry ddi` and `neo-data registry derm7pt`. Both are **external test sets**: they are never used to train or tune. DDI images never appear in documents or dashboards (only numbers), because the agreement forbids publishing any part of the dataset.
+
+Package P5d adds `neo-data registry ddi2`: DDI-2 is an external test set with the same rules as DDI (no image in documents or dashboards). The converter checks every image against the MD5 in the file list of DDI-2.
 
 ### ISIC Archive collections (package P5b)
 Downloaded with `neo-data isic <key>` from the public ISIC Archive API, one JPEG per image. Each collection is pinned in `neo/data/isic.py` (number of images, total size, digest of the image list, read on 2026-12-27): the command stops if the live collection changed. Every image is checked by the MD5 of the server and by its size without the licence blocks (XMP and IPTC, about 3.2 kB) that ISIC adds to the served files.
@@ -138,3 +141,5 @@ One CSV file per dataset in `registry/`, one row per image, **the same columns f
 **ISIC collections**: the label comes from the deepest level of the ISIC diagnosis hierarchy (`diagnosis_3`, else `diagnosis_2`, else only benign or malignant → `other_benign` / `other_malignant`). Actinic keratoses are "indeterminate" for ISIC and malignant for us (`akiec`), so the counts of malignant images differ. `lesion_id` and `patient_id` come from ISIC when given; without a lesion ID each image counts as its own lesion. The split stays by lesion (decided on 2026-12-27). `modality` is `smartphone` for PAD-UFES-20.
 
 **BCN20000** (12,413 images, 3,576 lesions): the 8 classes map directly to the common labels (`AK` → `akiec`, `SCC` → `scc`). The paper says every malignancy was confirmed by histology, so `label_source` is `histology` for MEL, BCC and SCC and `unknown` for the rest. Whether `SCC` includes in situ carcinoma is not stated.
+
+**DDI-2** (665 clinical photos of 550 self-identified Asian patients, all with histology): labels from `diagnosis_general`; squamous cell carcinoma in situ goes to `akiec`, invasive to `scc`; actinic keratosis goes to `akiec` although DDI-2 calls it benign. The patient ID is kept, each photo counts as its own lesion. Fitzpatrick type as given (`3`, or `3-4` when two types are written); `ethnicity_self_reported` is the self-described background, or `Asian` when there is none.

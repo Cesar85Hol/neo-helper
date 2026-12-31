@@ -35,10 +35,10 @@ Il sistema più vicino, DermAgent (2026), lavora senza un classificatore addestr
 - **Ipotesi:**
   - H1a: PanDerm batte DINOv2 e ImageNet sul test interno;
   - H1b: il vantaggio **si riduce** sui test esterni;
-  - H1c: tutti i modelli perdono di più su BCN20000 e DDI che su PH2 e Derm7pt.
+  - H1c: tutti i modelli perdono di più su BCN20000 e DDI che su Derm7pt. *(Aggiornata il 2026-12-31: PH2 è stato tolto, perché non è più scaricabile dalla fonte ufficiale.)*
 - **Dati:**
   - training su HAM10000, divisione per `lesion_id`;
-  - test esterni: BCN20000 (da Figshare), DDI, PAD-UFES-20, **HIBA** (Argentina), PH2, Derm7pt.
+  - test esterni: BCN20000 (da Figshare), DDI, PAD-UFES-20, **HIBA** (Argentina), Derm7pt, DDI-2 (pazienti asiatici, aggiunto il 2026-12-31); PH2 tolto il 2026-12-31.
 - **Metriche:**
   - accuratezza bilanciata a 7 classi;
   - AUC e **specificità a sensibilità 90% e 95%** per il punteggio di malignità;
@@ -187,7 +187,7 @@ E cosa serve perché un **centro di ricerca latinoamericano** possa usarlo e ada
 1. **Un "non so" con una garanzia**, misurata anche dove si rompe: classi sconosciute, centri nuovi, fototipi. Entra nel percorso dell'agente: i casi incerti passano dal critico e finiscono con la raccomandazione di valutazione specialistica. DermAgent usa soglie senza garanzia (RQ2).
 2. **Spiegazioni nella lingua del dermatologo, verificate** su annotazioni di esperti localizzate e con i test di sanità (RQ3).
 3. **Una valutazione onesta e ampia:**
-   - test esterni multipli (BCN20000, DDI, HIBA, PAD-UFES-20, PH2, Derm7pt);
+   - test esterni multipli (BCN20000, DDI, DDI-2, HIBA, PAD-UFES-20, Derm7pt; PH2 tolto il 2026-12-31);
    - metriche cliniche (specificità ad alta sensibilità, pAUC, tumori mancati);
    - risultati per fototipo e per centro;
    - rendiconto con CLEAR Derm (RQ1, RQ2).

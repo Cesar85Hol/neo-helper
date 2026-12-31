@@ -162,3 +162,9 @@ build "M2_P5c_bcn20000.docx" "Milestone 2, pacchetto 5c — BCN20000 nel registr
 
 build "M2_P5c_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P5c)" \
   docs/14_schede_codice_M2.md
+
+build "M2_P5d_ddi2.docx" "Milestone 2, pacchetto 5d — DDI-2 nel registro, PH2 in sospeso" \
+  docs/24_riassunto_M2_P5d.md
+
+build "M2_P5d_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P5d)" \
+  docs/14_schede_codice_M2.md
