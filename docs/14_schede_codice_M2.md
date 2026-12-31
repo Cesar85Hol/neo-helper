@@ -259,6 +259,15 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **Altre colonne:** fototipo come scritto (`3`, oppure `3-4`); origine descritta dal paziente quando c'è, altrimenti "Asian"; sede e sesso.
 - **Test:** cinque test in `test_ddi2.py`.
 
+### `neo/data/datacard.py` — la data card (P6)
+- **A cosa serve:** dice chi e che cosa c'è in ogni registro, prima di fidarsi di un risultato. Per ogni dataset conta immagini, lesioni e pazienti, la modalità, le diagnosi e come sono confermate, i fototipi e come sono stati valutati, il sesso, l'età, le sedi, i centri, i paesi, le licenze e i DOI.
+- **Da dove vengono i numeri:** solo dal registro, mai dagli articoli. Così la scheda è sempre uguale ai dati che abbiamo davvero su disco.
+- **La regola più importante:** quello che la fonte non dice diventa "sconosciuto", e non si indovina mai. HAM10000 non dà il fototipo: la scheda dice 100% sconosciuto, non "pelli chiare".
+- **Piccoli dettagli:** i fototipi sono messi in ordine (1, 1-2, 2, ... 6) e "sconosciuto" va in fondo. Le sedi sono contate senza badare alle maiuscole, e oltre le otto più frequenti il resto è sommato in "altre sedi".
+- **Cosa scrive:** con `neo-data datacard` stampa una tabella riassuntiva e scrive due file accanto ai registri: `data_card.json`, con la scheda completa di ogni registro, e `data_card.csv`, con il riassunto. Non apre nessuna immagine, quindi dura pochi secondi.
+- **Dove si vede:** la dashboard della M2 ha nella scheda Dati la tabella di tutti i registri e, come esempio, la scheda completa di quello che si sceglie. Il commento ai numeri è in `docs/25_data_card_M2.md`.
+- **Test:** cinque test in `test_datacard.py`, su due registri piccoli fatti a mano.
+
 ### `neo/data/cli.py` — il comando `neo-data`
 - **A cosa serve:** è la porta d'ingresso. Ogni sottocomando chiama i moduli giusti:
   - `list`: cosa c'è nel catalogo e cosa è già su disco;
@@ -270,7 +279,8 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
   - `artifacts`: bordo nero e punteggi di MONET.
 - **Una regola di sicurezza:** senza `--yes`, il download fa solo la prova: elenca file, dimensioni vere e spazio libero, e si ferma.
   - `embed`: i vettori di tutte le immagini con i backbone congelati;
-  - `tokens` (P4d): token di classe + media dei tasselli e, con `--keep-tokens`, tutti i tasselli.
+  - `tokens` (P4d): token di classe + media dei tasselli e, con `--keep-tokens`, tutti i tasselli;
+  - `datacard` (P6): la data card di tutti i registri.
 - **Test:** `test_data.py` controlla che la prova di download non scarichi nulla e che i pesi dei modelli vadano nella cartella giusta.
 
 ### `neo/baseline.py` — il comando `neo-baseline` (P4)
@@ -353,7 +363,7 @@ Deciso da Cesar il 28 novembre 2026: tre strumenti insieme.
 ## Numeri a oggi
 | Voce | Valore |
 |------|--------|
-| File di codice | 29 |
-| Righe di codice | circa 5.600 |
-| Test | 158, tutti superati |
-| Comandi | `neo-check`, `neo-data` con 9 sottocomandi, `neo-baseline`, `neo-heads`, `neo-timing` |
+| File di codice | 31 |
+| Righe di codice | circa 5.900 |
+| Test | 163, tutti superati |
+| Comandi | `neo-check`, `neo-data` con 10 sottocomandi, `neo-baseline`, `neo-heads`, `neo-timing` |

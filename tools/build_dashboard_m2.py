@@ -32,7 +32,7 @@ from xml.etree import ElementTree
 
 import pandas as pd
 from neo import backbones, paths
-from neo.data import artifacts, registry, split
+from neo.data import artifacts, datacard, registry, split
 
 ROOT = Path(__file__).resolve().parents[1]
 ML = ROOT / "ml"
@@ -284,6 +284,7 @@ def collect_data() -> dict:
                 str(k): v for k, v in audit.groupby("malignant")["hairy"].mean().round(4).items()
             },
         }
+    facts["datacard"] = datacard.build()
     return facts
 
 

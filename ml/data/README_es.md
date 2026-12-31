@@ -30,6 +30,7 @@ Desde la carpeta `ml/`:
 | Puntuar los artefactos de las imágenes | `uv run neo-data artifacts ham10000` |
 | Colecciones del ISIC Archive: prueba en seco, luego descarga (P5b) | `uv run neo-data isic all` · `uv run neo-data isic hiba --yes` |
 | BCN20000: prueba en seco, luego descarga y registro (P5c) | `uv run neo-data download bcn20000` · `uv run neo-data download bcn20000 --yes` · `uv run neo-data registry bcn20000` |
+| Data card de todos los registros (P6) | `uv run neo-data datacard` |
 
 Un archivo ya presente con el tamaño y la suma de verificación correctos no se vuelve a descargar. Una descarga que no coincide con el catálogo se rechaza y se borra.
 
@@ -143,3 +144,7 @@ Un archivo CSV por conjunto de datos en `registry/`, una fila por imagen, **las 
 **BCN20000** (12.413 imágenes, 3.576 lesiones): las 8 clases pasan directamente a las etiquetas comunes (`AK` → `akiec`, `SCC` → `scc`). El artículo dice que todo tumor maligno está confirmado por histología, así que `label_source` es `histology` para MEL, BCC y SCC y `unknown` para las demás. No se dice si `SCC` incluye el carcinoma in situ.
 
 **DDI-2** (665 fotos clínicas de 550 pacientes que se declaran asiáticos, todas con histología): etiquetas de `diagnosis_general`; el carcinoma espinocelular in situ va a `akiec`, el invasivo a `scc`; la queratosis actínica va a `akiec` aunque DDI-2 la llama benigna. Se conserva el ID del paciente, cada foto cuenta como una lesión propia. Fototipo tal como está escrito (`3`, o `3-4` cuando hay dos); `ethnicity_self_reported` es el origen descrito por el paciente, o `Asian` cuando falta.
+
+## Data card (paquete P6)
+
+`neo-data datacard` cuenta, desde los registros, qué contiene cada conjunto: imágenes, lesiones, pacientes, modalidad, diagnósticos y cómo se confirman, fototipos de Fitzpatrick y cómo se evaluaron, sexo, edad, localizaciones, centros, países, licencias y DOI. Los valores que la fuente no da se cuentan como `unknown`, nunca se adivinan. Escribe `registry/data_card.json` (una ficha completa por registro) y `registry/data_card.csv` (resumen) en `NEO_DATA_DIR`; no lee ninguna imagen. La ficha comentada está en [`docs/25_data_card_M2.md`](../../docs/25_data_card_M2.md) (en italiano), y el tablero de la M2 muestra un ejemplo en su pestaña Datos.

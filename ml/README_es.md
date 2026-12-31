@@ -39,6 +39,7 @@ Ejecuta las pruebas. Cada prueba aparece con su nombre y su resultado (`PASSED`,
 | `tests/test_external_datasets.py` | conversión de DDI y Derm7pt: etiquetas en el vocabulario común, malignidad como en la fuente, grupos de fototipo, una fila por imagen con el caso como lesión, criterios de 7 puntos alineados, tablas accesorias omitidas al cargar todos los registros |
 | `tests/test_isic.py` | colecciones ISIC: etiquetas de la jerarquía diagnóstica, columnas del registro, ID de lesión y de paciente, modalidad smartphone, diferencias de malignidad, manifiesto fijado y host de las imágenes controlado, solo se vuelven a descargar las imágenes incompletas, bloques de licencia excluidos del tamaño |
 | `tests/test_bcn20000.py` | conversión de BCN20000: etiquetas en el vocabulario común, columnas del registro e ID de lesión, histología solo para los tumores malignos, parada ante una clase desconocida, por defecto solo se descarga la parte con diagnóstico |
+| `tests/test_datacard.py` | data card (P6): recuentos de un registro, valores faltantes contados como `unknown` (nunca adivinados), localizaciones raras agrupadas, un registro a la vez, tabla resumen, archivos JSON y CSV escritos |
 | `tests/test_ddi2.py` | conversión de DDI-2: etiquetas en el vocabulario común (SCC in situ y queratosis actínica a `akiec`), archivo encontrado para cada ID de foto, columnas del registro e ID de pacientes, parada ante un valor de malignidad desconocido, comprobación de los MD5 |
 | `tests/test_split_and_duplicates.py` | ninguna lesión en dos partes; fracciones 70/15/15; proporciones de clases conservadas; misma semilla, misma partición; fugas e imágenes faltantes detectadas; una partición publicada no se sobrescribe; duplicados encontrados y clasificados; gráficos dibujados y guardados |
 | `tests/test_concepts.py` | puntuación alta cuando la imagen corresponde a las palabras, baja cuando no; media sobre términos y plantillas; puntuaciones entre 0 y 1; mensaje claro si faltan los pesos; vectores guardados reutilizados solo para las mismas imágenes |
@@ -92,7 +93,7 @@ Los conjuntos de datos, las licencias y el formato del registro se describen en 
 | `neo/paths.py` | carpetas de datos |
 | `neo/device.py` | elección del dispositivo: MPS, CUDA o CPU |
 | `neo/check.py` | comprobación del entorno (`neo-check`) |
-| `neo/data/` | catálogo de conjuntos de datos, descargas, registro de datos, búsqueda de duplicados, partición por lesión, conversores de HAM10000, DDI, DDI-2, Derm7pt, BCN20000 y de las colecciones ISIC (`neo-data`) |
+| `neo/data/` | catálogo de conjuntos de datos, descargas, registro de datos, búsqueda de duplicados, partición por lesión, conversores de HAM10000, DDI, DDI-2, Derm7pt, BCN20000 y de las colecciones ISIC, data card (`neo-data`) |
 | `neo/concepts.py` | puntuaciones de conceptos con MONET (imágenes y palabras en el mismo espacio de vectores) |
 | `neo/plots.py` | funciones para los gráficos, con un único estilo legible también para personas con daltonismo |
 | `neo/backbones.py` | modelos base congelados (ResNet-50, ViT-B/16, DINOv2, PanDerm): carga, preparación de imágenes, vectores guardados una vez; Derm Foundation como modelo base externo, con los vectores calculados en `tf/` |

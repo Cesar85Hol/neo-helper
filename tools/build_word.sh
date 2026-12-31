@@ -168,3 +168,12 @@ build "M2_P5d_ddi2.docx" "Milestone 2, pacchetto 5d — DDI-2 nel registro, PH2 
 
 build "M2_P5d_schede_del_codice.docx" "Milestone 2 — schede del codice (aggiornate a P5d)" \
   docs/14_schede_codice_M2.md
+
+build "M2_P6_chiusura_M2.docx" "Milestone 2, pacchetto 6 — come siamo usciti dalla M2" \
+  docs/26_chiusura_M2.md
+
+build "M2_P6_data_card.docx" "Milestone 2, pacchetto 6 — data card dei registri" \
+  docs/25_data_card_M2.md
+
+build "M2_P6_schede_del_codice.docx" "Milestone 2 — schede del codice (finali della M2)" \
+  docs/14_schede_codice_M2.md
