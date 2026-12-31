@@ -568,3 +568,19 @@
 ### Prossimi passi
 1. Cesar legge e unisce la pull request di P5c (#46).
 2. **P5d:** PH2 e un dataset asiatico, con la prova a vuoto prima di ogni download.
+
+## 2026-12-31 — M2, pacchetto P5d: DDI-2 nel registro, PH2 in sospeso
+- Cesar ha unito la pull request di P5c (#46). Nuovo branch `m2-p5d-ph2-asian`.
+- **Dataset asiatico:** l'unico pubblico con licenza chiara e diagnosi istologica è **DDI-2** (Stanford, 665 foto cliniche di 550 pazienti asiatici). Asan e XiangyaDerm hanno condizioni di accesso non chiare. Nessun dataset asiatico dermoscopico pubblico.
+- **DDI-2:** Cesar ha chiesto l'accesso su Redivis e l'ha scaricato a mano in `raw/ddi2`. Accordo letto per intero: è lo stesso di DDI, quindi nessuna immagine nei documenti. Tutti i 665 MD5 sono giusti.
+- **Codice:** nuovo `ml/neo/data/ddi2.py` e `neo-data registry ddi2`. Lo spinocellulare in situ e la cheratosi attinica vanno in `akiec`, come in DDI e HAM10000. Ogni foto è una lesione; l'ID del paziente resta. Il convertitore trova i file anche quando il nome cambia (`.JPG`, `_cropped`). 5 test nuovi; 158 test superati.
+- **Registro:** 665 foto, 550 pazienti, 88 maligne per noi (19 differenze di malignità con DDI-2, tutte scelte nostre). Fototipi da 2 a 5. ⚠️ Non è detto come è stato valutato il fototipo.
+- **Vettori** dei cinque backbone: pochi minuti per i PyTorch, 54 minuti per Derm Foundation.
+- **Duplicati** su undici registri (47.735 immagini): nessuna coppia tra dataset diversi, nessuna dentro DDI-2.
+- **PH2:** il sito ufficiale di Porto non esiste più. Con il permesso di Cesar ho letto la copia archiviata della pagina: solo ricerca e didattica, ridistribuzione vietata. Il link Dropbox degli autori è morto. Le copie di terzi non si usano. Strada possibile: Cesar scrive a Teresa Mendonça (Porto).
+- **Documenti:** riassunto [24_riassunto_M2_P5d.md](24_riassunto_M2_P5d.md), due Word nuovi: `M2_P5d_ddi2.docx` e `M2_P5d_schede_del_codice.docx`; README nelle tre lingue, roadmap, schede del codice, dashboard.
+
+### Prossimi passi
+1. Cesar legge e unisce la pull request di P5d.
+2. Se vuole PH2: scrivere agli autori di Porto.
+3. Chiudere il pacchetto 5 con un riassunto, poi la Milestone 3.

@@ -250,12 +250,21 @@ Il percorso dei dati è sempre lo stesso: **scaricare → costruire il registro 
 - **Lesioni:** BCN20000 dà l'ID della lesione: 12.413 immagini di 3.576 lesioni, fino a 31 immagini per la stessa lesione. Le immagini della stessa lesione restano sempre insieme.
 - **Test:** cinque test in `test_bcn20000.py`.
 
+### `neo/data/ddi2.py` — il convertitore di DDI-2 (P5d)
+- **A cosa serve:** traduce DDI-2 nel formato del registro. Sono 665 foto cliniche di 550 pazienti che si dichiarano asiatici, visitati a Stanford dal 2012 al 2022, tutte con istologia. È il nostro test esterno sulle pelli asiatiche (RQ6).
+- **Come arriva:** come DDI, lo scarica Cesar a mano da Stanford dopo aver accettato l'accordo di ricerca. Valgono le stesse regole: niente immagini nei documenti, solo numeri.
+- **I file:** la tabella e l'archivio non sempre coincidono. Quattro file hanno l'estensione in maiuscolo (`.JPG`), e quattro si chiamano `<id>_cropped.jpg` dove la tabella scrive solo `<id>`. La funzione `match_files` cerca il nome senza badare alle maiuscole, poi con `_cropped`, e si ferma se una foto non ha file o se due foto puntano allo stesso file. Ogni immagine è poi controllata con l'MD5 della lista dei file di DDI-2.
+- **Le etichette:** si parte dalla diagnosi "generale" di DDI-2. Nevi, cheratosi benigne, dermatofibromi e lesioni vascolari passano alle nostre classi; il resto va in "altra benigna" o "altra maligna", secondo la colonna benigno/maligno di DDI-2. Due scelte, le stesse di DDI e HAM10000: lo spinocellulare **in situ** va in `akiec` (l'invasivo in `scc`), e la **cheratosi attinica** va in `akiec` anche se DDI-2 la chiama benigna.
+- **Pazienti e lesioni:** c'è l'ID del paziente ma non della lesione. Ogni foto conta come una lesione a sé; l'ID del paziente resta per le analisi per paziente.
+- **Altre colonne:** fototipo come scritto (`3`, oppure `3-4`); origine descritta dal paziente quando c'è, altrimenti "Asian"; sede e sesso.
+- **Test:** cinque test in `test_ddi2.py`.
+
 ### `neo/data/cli.py` — il comando `neo-data`
 - **A cosa serve:** è la porta d'ingresso. Ogni sottocomando chiama i moduli giusti:
   - `list`: cosa c'è nel catalogo e cosa è già su disco;
   - `download`: prova di download, o download vero con `--yes`;
   - `isic` (P5b): le collezioni dell'archivio ISIC, con la stessa regola della prova;
-  - `registry`: estrae le immagini e costruisce il registro, per HAM10000, DDI, Derm7pt, BCN20000 e le sei collezioni ISIC;
+  - `registry`: estrae le immagini e costruisce il registro, per HAM10000, DDI, DDI-2, Derm7pt, BCN20000 e le sei collezioni ISIC;
   - `duplicates`: cerca i duplicati;
   - `split`: crea la divisione, o la ricontrolla se esiste già;
   - `artifacts`: bordo nero e punteggi di MONET.
@@ -344,7 +353,7 @@ Deciso da Cesar il 28 novembre 2026: tre strumenti insieme.
 ## Numeri a oggi
 | Voce | Valore |
 |------|--------|
-| File di codice | 28 |
-| Righe di codice | circa 5.400 |
-| Test | 153, tutti superati |
+| File di codice | 29 |
+| Righe di codice | circa 5.600 |
+| Test | 158, tutti superati |
 | Comandi | `neo-check`, `neo-data` con 9 sottocomandi, `neo-baseline`, `neo-heads`, `neo-timing` |
