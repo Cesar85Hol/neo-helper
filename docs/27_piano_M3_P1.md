@@ -94,8 +94,38 @@ Confronto appaiato in validazione, stessa testa (`logistic_la`), ritaglio quadra
 
 **Per la regola 5 il ritaglio non entra:** serviva il 95% sull'accuratezza bilanciata, siamo all'84%. Il segnale sulla malignità però è costante. La regola non si cambia dopo aver visto il risultato; il ritaglio si riprova in P6, su dati diversi. ⚠️ Le maschere sono quelle pubblicate con il dataset: un segmentatore automatico, meno preciso, potrebbe dare di meno.
 
+## Risultato della scelta del passo (1 gennaio 2027)
+Misure sul quinto dell'addestramento tenuto da parte, per lesione. L'epoca 0 è il modello congelato, con la testa addestrata sugli altri quattro quinti. Tabelle complete: `ml/results/finetune_search_ham10000_panderm_large_{last_blocks,lora}.csv`.
+
+| Ricetta | Passo | Epoca migliore (da 1 a 10) | Log-loss bilanciata | Accuratezza bilanciata |
+|---|---|---|---|---|
+| *Congelato* | – | 0 | *0,531* | *0,813* |
+| D, ultimi 4 blocchi | **0,00001** | **1** | **0,595** | 0,798 |
+| D | 0,00003 | 2 | 0,754 | 0,769 |
+| D | 0,0001 | 3 | 0,703 | 0,771 |
+| E, LoRA | 0,0001 | 3 | 0,518 | 0,838 |
+| E, LoRA | **0,0003** | **3** | **0,502** | 0,833 |
+| E | 0,001 | 2 | 0,549 | 0,829 |
+
+- **D non migliora mai la log-loss del congelato**, in nessuna delle 30 epoche provate. Il passo scelto è il più piccolo della griglia, quindi al bordo. La griglia non si allarga.
+- **E migliora poco:** log-loss 0,502 contro 0,531, accuratezza bilanciata 0,833 contro 0,813. Il passo scelto non è al bordo.
+- **Dopo la terza epoca LoRA impara a memoria:** la loss di addestramento scende ancora, la log-loss sul quinto tenuto da parte risale.
+- ⚠️ Il valore di E è il migliore di 30 misure sugli stessi dati, quindi un po' ottimista, e non ha un intervallo di confidenza. Non dice ancora se il fine-tuning batte il congelato: lo dicono validazione e ISIC 2018.
+
+**Impostazioni fissate per la regola 1:** D con passo 0,00001 e 1 epoca; E con passo 0,0003 e 3 epoche.
+
+### Nuova stima dei modelli finali
+Calcolata dalla velocità misurata stanotte, tre semi per ricetta, comprese le previsioni su validazione e ISIC 2018.
+
+| Calcolo | Tempo |
+|---|---|
+| D, ultimi 4 blocchi | circa 35 minuti |
+| E, LoRA | circa 2 ore e mezza |
+| F, DINOv2 con LoRA, se E resta la ricetta migliore | 3–6 ore ⚠️, mai misurato in condizioni pulite |
+
 ## Precisazioni aggiunte dopo il primo piano
 - **2026-12-31 — gruppi da 16 immagini** per tutte le ricette. Il primo piano non lo diceva. Per LoRA 32 non è più veloce e occupa quasi il doppio della memoria.
 - **2026-12-31 — DINOv2** usa il passo e le epoche scelti per PanDerm, senza una sua ricerca. Il confronto è quindi un po' a suo sfavore, e va detto.
 - **2026-12-31 — ISIC 2018 e HAM10000, correzione.** Il piano diceva "nessuna lesione in comune", perché gli ID non coincidono. Era una prova vuota: gli ID del test hanno un altro formato (`HAMTEST_…` invece di `HAM_…`). Il controllo giusto è sulle immagini: con le miniature 32 × 32 e l'MD5 **non c'è nessuna copia** tra i due, né dentro ISIC 2018. ⚠️ Due foto diverse della stessa lesione non si vedrebbero così; ci affidiamo agli organizzatori della gara, che danno i due insiemi come separati.
 - **2026-12-31 — ISIC 2018 ha 1.511 immagini** di 1.222 lesioni. Il file delle etichette ne elenca 1.512: `ISIC_0035068` non è nell'archivio ed è esclusa.
+- **2027-01-01 — quando fermare i modelli finali.** Scritto prima di addestrarli: il passo segue la stessa discesa a coseno su 10 epoche usata nella ricerca, e ci si ferma all'epoca scelta. Accorciare la discesa sarebbe una ricetta mai provata.

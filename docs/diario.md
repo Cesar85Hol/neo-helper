@@ -625,3 +625,13 @@
 - Cesar ha spento il Risparmio energetico con l'alimentatore e ha dato l'ok alla **sola scelta del passo** (ultimi 4 blocchi e LoRA, tre passi ciascuna). Lanciata staccata dall'app, log in `NEO_DATA_DIR/logs/m3p1_search.log`. Circa 68 minuti di addestramento per ogni prova con gli ultimi 4 blocchi, come stimato. I modelli finali aspettano un altro ok.
 - **Registro di ISIC 2018:** nuovo `ml/neo/data/isic2018_test.py`, 1.511 immagini, 1.222 lesioni. 4 test nuovi, superati.
 - **Correzione:** avevo scritto che ISIC 2018 non ha lesioni in comune con HAM10000 confrontando gli ID, ma i formati sono diversi e il confronto non diceva nulla. Rifatto sulle immagini: nessuna copia.
+
+### 2027-01-01 — P1: risultato della scelta del passo
+- Ricerca finita alle 6:28, senza errori: sei prove da 10 epoche in circa 10 ore e mezza. Tabelle in `ml/results/finetune_search_ham10000_panderm_large_{last_blocks,lora}.csv`.
+- **Ultimi 4 blocchi:** nessuna epoca migliora la log-loss bilanciata del congelato (0,531). La migliore è 0,595, con il passo più piccolo e una sola epoca.
+- **LoRA:** passo 0,0003, 3 epoche. Log-loss 0,502, accuratezza bilanciata 0,833 contro 0,813 del congelato. Dopo la terza epoca impara a memoria.
+- È un segnale debole, senza intervallo di confidenza: decidono validazione e ISIC 2018, con la regola già scritta nel [piano](27_piano_M3_P1.md).
+
+### Prossimi passi
+1. Scrivere e provare il codice dei modelli finali e del confronto.
+2. Con l'ok di Cesar, addestrarli: circa 3 ore per PanDerm, poi DINOv2.
