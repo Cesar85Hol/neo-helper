@@ -606,3 +606,53 @@
 1. Cesar legge e unisce la pull request di P6. Si chiudono le issue #12, #13 e #36.
 2. Chiudere la milestone M2 su GitHub, con il permesso di Cesar.
 3. **Milestone 3:** fine-tuning contro il riferimento PanDerm + logistica, calibrazione e "non so", valutazione esterna per registro.
+
+## 2026-12-31 — M3, pacchetto P1: piano del fine-tuning e prova dei tempi
+- Cesar ha unito la pull request di P6 (#48) e la Milestone 2 è chiusa. **Milestone 3 divisa in sette pacchetti:** P1 fine-tuning (#15), P2 calibrazione e "non so" (#17), P3 test esterni (#19), P4 America Latina e lesioni acrali (#33), P5 spiegazioni (#18), P6 segmentazione (#16), P7 chiusura. Cesar ha scelto di partire da P1. Nuovo branch `m3-p1-fine-tuning`.
+- **Piano scritto e salvato prima di ogni risultato** ([27_piano_M3_P1.md](27_piano_M3_P1.md)): candidati, impostazioni, regola di scelta. Il test ufficiale ISIC 2018 (1.511 immagini, già su disco) serve a confermare; il test di HAM10000 resta chiuso.
+- **Codice:** `ml/neo/finetune.py` (ultimi 4 blocchi e LoRA, partenza dalla logistica congelata; `neo-finetune`) e `ml/neo/crop.py` (`neo-crop`). 12 test nuovi; **175 test superati**.
+- **Prova del ritaglio sulla lesione:** accuratezza bilanciata +0,014, avanti nell'84% dei rimescolamenti: sotto la soglia del 95%, non entra. AUC maligno +0,011, avanti nel 99,8%: si riprova in P6.
+- **Tempi:** PanDerm 0,067 s per immagine con gli ultimi 4 blocchi e 0,122 s con LoRA. Totale stimato 26–31 ore a velocità normale.
+- **Intoppi:** DINOv2 con LoRA a gruppi di 32 ha riempito la memoria ed è stato fermato; ora i gruppi sono da 16. Il Risparmio energetico del Mac è attivo con l'alimentatore e raddoppia circa i tempi.
+- Issue notate da aggiornare, con il permesso di Cesar: #17 (il test di BCN20000 su Figshare non ha diagnosi) e #19 (cita PH2, manca DDI-2).
+
+### Prossimi passi
+1. Cesar decide se spegnere il Risparmio energetico con l'alimentatore e dà l'ok ai calcoli lunghi.
+2. Scelta del passo per le due ricette (circa 10–11 ore), poi i modelli finali e il registro di ISIC 2018.
+3. A fine pacchetto: riassunto, Word, schede del codice, README, dashboard, pull request.
+
+### 2026-12-31, sera — P1: parte la scelta del passo
+- Cesar ha spento il Risparmio energetico con l'alimentatore e ha dato l'ok alla **sola scelta del passo** (ultimi 4 blocchi e LoRA, tre passi ciascuna). Lanciata staccata dall'app, log in `NEO_DATA_DIR/logs/m3p1_search.log`. Circa 68 minuti di addestramento per ogni prova con gli ultimi 4 blocchi, come stimato. I modelli finali aspettano un altro ok.
+- **Registro di ISIC 2018:** nuovo `ml/neo/data/isic2018_test.py`, 1.511 immagini, 1.222 lesioni. 4 test nuovi, superati.
+- **Correzione:** avevo scritto che ISIC 2018 non ha lesioni in comune con HAM10000 confrontando gli ID, ma i formati sono diversi e il confronto non diceva nulla. Rifatto sulle immagini: nessuna copia.
+
+### 2027-01-01 — P1: risultato della scelta del passo
+- Ricerca finita alle 6:28, senza errori: sei prove da 10 epoche in circa 10 ore e mezza. Tabelle in `ml/results/finetune_search_ham10000_panderm_large_{last_blocks,lora}.csv`.
+- **Ultimi 4 blocchi:** nessuna epoca migliora la log-loss bilanciata del congelato (0,531). La migliore è 0,595, con il passo più piccolo e una sola epoca.
+- **LoRA:** passo 0,0003, 3 epoche. Log-loss 0,502, accuratezza bilanciata 0,833 contro 0,813 del congelato. Dopo la terza epoca impara a memoria.
+- È un segnale debole, senza intervallo di confidenza: decidono validazione e ISIC 2018, con la regola già scritta nel [piano](27_piano_M3_P1.md).
+
+### 2027-01-01, pomeriggio — P1: partono i modelli finali
+- Cesar ha dato l'ok a **PanDerm e poi DINOv2** con la ricetta migliore.
+- **Codice:** nuovo `ml/neo/final_models.py` (`neo-final frozen | train | compare`). Addestra con tre semi, salva solo i pesi cambiati, prevede validazione e ISIC 2018, applica la regola del piano. Il test di HAM10000 non viene mai previsto. 10 test nuovi; **189 test superati**.
+- **Modelli congelati** rifatti per avere anche ISIC 2018: in validazione le previsioni di A, B e DINOv2 sono identiche a quelle di M2 (differenza massima 0).
+- **DINOv2 con LoRA**, prima misura a macchina libera: 0,167 s per immagine, 10,8 GB.
+- Catena lanciata alle 13:26, staccata dall'app: `scripts/m3p1_final.sh` e `logs/m3p1_final.log` in `NEO_DATA_DIR`. Fine stimata verso le 20.
+
+### 2027-01-01, sera — P1: risultati e scelta
+- Catena finita alle 19:35 senza errori: nove modelli in circa 6 ore.
+- **Scelta secondo la regola: resta PanDerm congelato + logistica.** LoRA è avanti nel 97,8% dei rimescolamenti su ISIC 2018 ma solo nell'85,2% in validazione; serviva il 95% su entrambi. La testa ad attenzione non si conferma (75%).
+- LoRA migliora l'AUC maligno su entrambi gli insiemi, ma nella diagnosi più probabile riconosce meno melanomi (da 67,8 a 60,2% su ISIC 2018). Gli ultimi 4 blocchi peggiorano.
+- DINOv2 con LoRA migliora molto rispetto a DINOv2 congelato: è il percorso con licenza libera.
+- Esito ricontrollato con un calcolo indipendente. Numeri e limiti nel [piano](27_piano_M3_P1.md).
+
+### Prossimi passi
+1. Chiudere P1: riassunto, Word, schede del codice, README nelle tre lingue, dashboard, pull request.
+2. P2: calibrazione e "non so" sul modello scelto.
+
+### 2027-01-01, notte — P1: chiusura
+- Cesar ha chiesto di approfondire **LoRA**, chiudere P1 e andare avanti con P2.
+- **Nuova dashboard della M3** (`docs/dashboard/neo_helper_M3.html`, script `tools/build_dashboard_m3.py`), con una scheda che spiega LoRA: schema, cursore del rango, grafico delle epoche, pregi e limiti. Una dashboard per milestone: quelle di M1 e M2 restano come erano alla chiusura ([29_dashboard_M3.md](29_dashboard_M3.md)).
+- **Documenti:** riassunto [28_riassunto_M3_P1.md](28_riassunto_M3_P1.md), schede [30_schede_codice_M3.md](30_schede_codice_M3.md), README nelle tre lingue, roadmap.
+- **Word nuovi** in `outputs/milestone3/`: `M3_P1_fine_tuning_e_LoRA.docx`, `M3_P1_schede_del_codice.docx`.
+- **Due arrotondamenti corretti nel piano:** ultimi 4 blocchi su ISIC 2018 0,727 (non 0,726); vantaggio della testa ad attenzione su ISIC 2018 0,011 (non 0,012). La scelta non cambia.

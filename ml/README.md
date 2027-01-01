@@ -48,6 +48,10 @@ Runs the tests. Each test is listed by name with its result (`PASSED`, `FAILED` 
 | `tests/test_baseline.py` | malignancy score, specificity at fixed sensitivity and partial AUC on hand-computed examples; bootstrap draws whole lesions and is reproducible; linear head learns separable classes; cross-validation never splits a lesion; the test part is never used; all subgroups reported; runs recorded in MLflow |
 | `tests/test_cpu_timing.py` | processor timings: head settings read from the table, backbones timed in batches and one case at a time, attentive head extrapolated to all epochs and networks |
 | `tests/test_panderm.py` | PanDerm translation on a small ViT: same weights back, attention bias q-zeros-v, loading stops on a missing or wrong-shaped weight, sine-cosine positions, real checkpoint positions |
+| `tests/test_finetune.py` | fine-tuning: before training the model equals the frozen one; a step changes only the chosen weights; the held-out fifth never splits a lesion; image order kept; starting point and every epoch recorded; stopping early keeps the planned decay |
+| `tests/test_final_models.py` | the selection rule (a model wins only when every check passes, a missing comparison stops it); settings equal to the best of the search; saved weights give back the same model; predictions of other images refused |
+| `tests/test_crop.py` | lesion crop: square, contains the lesion, stays inside the image; centred square for an empty mask; stop on a missing mask |
+| `tests/test_isic2018_test.py` | ISIC 2018 test set: valid registry of its own, label without an image left out, stop on an unknown class, known to `neo-data` |
 
 The tests never use the network or the real datasets: they work on small fake files in a temporary folder.
 
@@ -82,6 +86,7 @@ Data, model weights and cached embeddings are **not** in the repository. They ar
 | `embeddings/` | cached embeddings, one file per backbone and dataset |
 | `mlruns/` | experiments tracked with MLflow |
 | `predictions/` | validation probabilities of the heads (package P4d); not shared, like the vectors |
+| `finetuning/` | fine-tuning runs and weights (package M3-P1); never shared, PanDerm is CC BY-NC-ND |
 
 Datasets, licences and the registry format are described in [data/README.md](data/README.md).
 
@@ -104,8 +109,11 @@ Datasets, licences and the registry format are described in [data/README.md](dat
 | `neo/probes.py` | catalogue of heads (logistic, MLP, kNN, SVM, boosting, attentive probe, TabPFN-2.5) and the choice of their settings |
 | `neo/head_study.py` | comparison of the heads on validation, with paired bootstrap (`neo-heads`) |
 | `neo/cpu_timing.py` | processor-only timings of the backbones and heads, for RQ6 (`neo-timing`) |
+| `neo/crop.py` | does cropping around the lesion help? (`neo-crop`) |
+| `neo/finetune.py` | fine-tuning of the backbone, last 4 blocks or LoRA, and choice of learning rate and epochs (`neo-finetune`) |
+| `neo/final_models.py` | final models with three seeds, comparison and selection rule (`neo-final`) |
 | `tf/` | separate TensorFlow environment (`~/.venvs/neo-helper-tf`) and the script that computes the Derm Foundation vectors (package P4c) |
-| `results/` | summary tables of the baselines (validation only) |
+| `results/` | summary tables of the baselines and final models (validation and ISIC 2018; never the HAM10000 test) |
 | `notebooks/` | analysis notebooks, committed without outputs |
 | `splits/` | published train / validation / test splits (never regenerated) |
 | `tests/` | automatic tests |
@@ -121,6 +129,8 @@ Datasets, licences and the registry format are described in [data/README.md](dat
 | Train and measure the baselines on validation | `uv run neo-baseline ham10000` |
 | Compare the heads on validation | `uv run neo-heads ham10000` |
 | Time backbones and heads on the processor only (RQ6) | `uv run neo-timing ham10000 --threads 2` |
+| Time the fine-tuning recipes, nothing saved | `uv run neo-finetune timing` |
+| Compare the final models and apply the selection rule (minutes) | `uv run neo-final compare` |
 | Compute the Derm Foundation vectors (TensorFlow, CPU, about 9 hours) | `UV_PROJECT_ENVIRONMENT="$HOME/.venvs/neo-helper-tf" uv run --project tf python tf/embed_derm_foundation.py ham10000` |
 | Look at the runs in MLflow | `uv run mlflow ui --backend-store-uri "sqlite:///$HOME/neo-helper-data/mlruns/mlflow.db"` |
 | Add a library | `uv add name` |

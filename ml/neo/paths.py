@@ -20,6 +20,7 @@ SUBDIRS = {
     "embeddings": "cached embeddings, one file per backbone and dataset",
     "mlruns": "MLflow experiment tracking",
     "predictions": "validation probabilities of the heads (from licensed images and weights)",
+    "finetuning": "fine-tuning runs and weights (never shared: PanDerm is CC BY-NC-ND)",
 }
 
 

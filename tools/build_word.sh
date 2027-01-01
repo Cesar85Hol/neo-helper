@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the Word documents from the Markdown notes: one per literature section
 # (docs/papers/) and one per milestone summary.
-# Usage: tools/build_word.sh                  → every document, in outputs/letteratura/ and outputs/milestone2/
+# Usage: tools/build_word.sh                  → every document, in outputs/letteratura/, outputs/milestone2/ and outputs/milestone3/
 #        tools/build_word.sh <file.docx> ...   → only the named documents; the others are left untouched
 # Document titles stay in Italian: they are content, not code.
 set -euo pipefail
@@ -177,3 +177,13 @@ build "M2_P6_data_card.docx" "Milestone 2, pacchetto 6 — data card dei registr
 
 build "M2_P6_schede_del_codice.docx" "Milestone 2 — schede del codice (finali della M2)" \
   docs/14_schede_codice_M2.md
+
+# --- Milestone 3: summaries (output in outputs/milestone3/) ---
+OUT=outputs/milestone3
+mkdir -p "$OUT"
+
+build "M3_P1_fine_tuning_e_LoRA.docx" "Milestone 3, pacchetto 1 — fine-tuning, LoRA e scelta del modello" \
+  docs/28_riassunto_M3_P1.md
+
+build "M3_P1_schede_del_codice.docx" "Milestone 3 — schede del codice (aggiornate a P1)" \
+  docs/30_schede_codice_M3.md

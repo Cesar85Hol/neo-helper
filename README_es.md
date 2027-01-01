@@ -43,7 +43,12 @@ La documentación de investigación en `docs/` está escrita en italiano.
 | [docs/15_riassunto_M2_P4.md](docs/15_riassunto_M2_P4.md) | Milestone 2, paquete 4: líneas base con modelos congelados y resultados (en italiano, también en Word `M2_P4_baseline_congelate.docx`) |
 | [docs/16_panderm_in_timm.md](docs/16_panderm_in_timm.md) | Paquete 4b en detalle: cómo se pusieron los pesos de PanDerm en un modelo de timm, y qué permite la licencia (en italiano, también en Word `M2_P4b_panderm_in_timm.docx`) |
 | [docs/17_piano_P4d_teste.md](docs/17_piano_P4d_teste.md) | Plan del paquete 4d: cabezas más ricas que la regresión logística sobre los modelos congelados, según la literatura actual (en italiano, también en Word `M2_P4d_piano_teste.docx`) |
-| [docs/dashboard/](docs/dashboard/) | Paneles interactivos en italiano, inglés y español: `neo_helper_M1.html` (salida del Hito 1) y `neo_helper_M2.html` (Hito 2: datos, código y pruebas enlazados; hechos regenerados desde el código) |
+| [docs/26_chiusura_M2.md](docs/26_chiusura_M2.md) | **Cómo salimos del Hito 2**: qué se construyó, resultados, decisiones (en italiano) |
+| [docs/27_piano_M3_P1.md](docs/27_piano_M3_P1.md) | Hito 3, paquete 1: plan, regla de elección escrita antes de los resultados, todos los números (en italiano) |
+| [docs/28_riassunto_M3_P1.md](docs/28_riassunto_M3_P1.md) | Hito 3, paquete 1: resumen, con LoRA explicado (en italiano, también en Word `M3_P1_fine_tuning_e_LoRA.docx`) |
+| [docs/29_dashboard_M3.md](docs/29_dashboard_M3.md) | Panel del Hito 3: qué muestra y cómo se actualiza (en italiano) |
+| [docs/30_schede_codice_M3.md](docs/30_schede_codice_M3.md) | Fichas del código del Hito 3 (en italiano, también en Word) |
+| [docs/dashboard/](docs/dashboard/) | Paneles interactivos en italiano, inglés y español, uno por hito: `neo_helper_M1.html` y `neo_helper_M2.html` (como estaban al cerrar), `neo_helper_M3.html` (en curso: modelo final, LoRA explicado, resultados, código) |
 | [docs/annotazione/](docs/annotazione/) | Instrucciones para quienes anotan (italiano, inglés, español) |
 | [docs/figures/](docs/figures/) | Guiones gráficos de las decisiones |
 | [docs/audio/](docs/audio/) | Guiones de los episodios de audio |
@@ -59,8 +64,8 @@ La documentación de investigación en `docs/` está escrita en italiano.
 ## Estado
 - [x] Fase 0 — Preparación de la documentación
 - [x] Fase 1 — Revisión de la literatura (**Hito 1 cerrado el 2026-11-10**; resumen en [docs/10_dashboard_M1.md](docs/10_dashboard_M1.md))
-- [ ] Fase 2 — Datos y líneas base (en curso: hechos el entorno, el registro de datos, HAM10000 y las primeras líneas base con modelos congelados)
-- [ ] Fase 3 — Modelo y evaluación
+- [x] Fase 2 — Datos y líneas base (**Hito 2 cerrado el 2026-12-31**; resumen en [docs/26_chiusura_M2.md](docs/26_chiusura_M2.md))
+- [ ] Fase 3 — Modelo y evaluación (en curso: hecho el paquete 1, ajuste fino; se queda el modelo congelado)
 - [ ] Fase 4 — Agentes y MCP
 - [ ] Fase 5 — Aplicación web
 - [ ] Fase 6 — Aplicación móvil

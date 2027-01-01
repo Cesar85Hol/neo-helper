@@ -79,7 +79,7 @@ Deliverable: script di download riproducibili, registro dati con **licenza e fon
 
 ### Fase 3 — Modello finale e valutazione (settimane 7–13) · M3
 Deliverable: modello calibrato con "non so", spiegazioni verificate, report di valutazione esterna e per sottogruppi (RQ1, RQ2, RQ3, RQ6).
-- [ ] Esperimento di **fine-tuning** (ultimi blocchi o LoRA) contro backbone congelato letto con la testa migliore di P4d; scelta finale del backbone e della testa; percorso con licenza libera (M3.1)
+- [x] Esperimento di **fine-tuning** (ultimi blocchi o LoRA) contro backbone congelato letto con la testa migliore di P4d; scelta finale del backbone e della testa; percorso con licenza libera (M3.1). Esito: resta PanDerm congelato + logistica, [28](28_riassunto_M3_P1.md)
 - [ ] **Segmentazione** (U-Net o MedSAM, da scegliere), contando i fallimenti (Jaccard < 0,65) (M3.2)
 - [ ] **Calibrazione** (temperature scaling, ECE), **insiemi conformal** (anche per classe) e **controllo fuori distribuzione**; test con le lesioni sconosciute di BCN20000; tumori mancati (M3.3, RQ2)
 - [ ] **Spiegabilità** (M3.4, RQ3):

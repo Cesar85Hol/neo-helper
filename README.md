@@ -43,7 +43,12 @@ The research documentation in `docs/` is written in Italian.
 | [docs/15_riassunto_M2_P4.md](docs/15_riassunto_M2_P4.md) | Milestone 2, package 4: frozen-backbone baselines and their results (Italian, also as Word `M2_P4_baseline_congelate.docx`) |
 | [docs/16_panderm_in_timm.md](docs/16_panderm_in_timm.md) | Package 4b in depth: how the PanDerm weights were put into a timm model, and what the licence allows (Italian, also as Word `M2_P4b_panderm_in_timm.docx`) |
 | [docs/17_piano_P4d_teste.md](docs/17_piano_P4d_teste.md) | Package 4d plan: richer heads than logistic regression on the frozen backbones, from the current literature (Italian, also as Word `M2_P4d_piano_teste.docx`) |
-| [docs/dashboard/](docs/dashboard/) | Interactive dashboards in Italian, English and Spanish: `neo_helper_M1.html` (milestone 1 exit) and `neo_helper_M2.html` (milestone 2: data, code and tests linked; facts regenerated from the code) |
+| [docs/26_chiusura_M2.md](docs/26_chiusura_M2.md) | **How we left Milestone 2**: what was built, results, decisions (Italian) |
+| [docs/27_piano_M3_P1.md](docs/27_piano_M3_P1.md) | Milestone 3, package 1: plan, selection rule written before the results, all the numbers (Italian) |
+| [docs/28_riassunto_M3_P1.md](docs/28_riassunto_M3_P1.md) | Milestone 3, package 1: summary, with LoRA explained (Italian, also as Word `M3_P1_fine_tuning_e_LoRA.docx`) |
+| [docs/29_dashboard_M3.md](docs/29_dashboard_M3.md) | Milestone 3 dashboard: what it shows and how it is updated (Italian) |
+| [docs/30_schede_codice_M3.md](docs/30_schede_codice_M3.md) | Code cards of milestone 3 (Italian, also as Word) |
+| [docs/dashboard/](docs/dashboard/) | Interactive dashboards in Italian, English and Spanish, one per milestone: `neo_helper_M1.html` and `neo_helper_M2.html` (as they were at closing), `neo_helper_M3.html` (in progress: final model, LoRA explained, results, code) |
 | [docs/annotazione/](docs/annotazione/) | Instructions for annotators (Italian, English, Spanish) |
 | [docs/figures/](docs/figures/) | Decision storyboards |
 | [docs/audio/](docs/audio/) | Scripts of the audio episodes |
@@ -59,8 +64,8 @@ The research documentation in `docs/` is written in Italian.
 ## Status
 - [x] Phase 0 — Documentation set-up
 - [x] Phase 1 — Literature review (**Milestone 1 closed on 2026-11-10**; summary in [docs/10_dashboard_M1.md](docs/10_dashboard_M1.md))
-- [ ] Phase 2 — Data and baselines (in progress: environment, data registry, HAM10000 and the first frozen-backbone baselines done)
-- [ ] Phase 3 — Model and evaluation
+- [x] Phase 2 — Data and baselines (**Milestone 2 closed on 2026-12-31**; summary in [docs/26_chiusura_M2.md](docs/26_chiusura_M2.md))
+- [ ] Phase 3 — Model and evaluation (in progress: package 1, fine-tuning, done; the frozen model stays)
 - [ ] Phase 4 — Agents and MCP
 - [ ] Phase 5 — Web app
 - [ ] Phase 6 — Mobile app

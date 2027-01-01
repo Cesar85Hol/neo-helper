@@ -12,6 +12,7 @@ El código está en `ml/neo/data/`:
 | `download.py` | descarga con verificación y extracción segura de los zip |
 | `registry.py` | formato del registro de datos común y sus controles |
 | `ham10000.py` | conversor de HAM10000 al registro |
+| `isic2018_test.py` | conversor del conjunto de prueba oficial ISIC 2018 |
 | `cli.py` | comando `neo-data` |
 
 ## Comandos
@@ -51,7 +52,7 @@ Un archivo ya presente con el tamaño y la suma de verificación correctos no se
 | `isic2018_test` | `ISIC2018_Task3_Test_Images.zip` | 421 MB |
 | `isic2018_test` | `ISIC2018_Task3_Test_GroundTruth.csv` | 0,1 MB |
 
-El grupo `isic2018_test` es el conjunto de prueba oficial del desafío ISIC 2018 (tarea 3), publicado con sus etiquetas en el mismo Dataverse.
+El grupo `isic2018_test` es el conjunto de prueba oficial del desafío ISIC 2018 (tarea 3), publicado con sus etiquetas en el mismo Dataverse. Tiene su propio registro (`uv run neo-data registry isic2018_test`): 1.511 imágenes de 1.222 lesiones. En el Hito 3 sirve para confirmar la elección del modelo, nunca para entrenar.
 
 ### Anotaciones de Chanda 2024
 - **Qué es:** criterios dermatoscópicos localizados por dermatólogos en imágenes de HAM10000 (melanomas y nevos), más los datos del estudio con lectores.

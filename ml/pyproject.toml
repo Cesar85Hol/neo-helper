@@ -36,6 +36,9 @@ dev = [
 [project.scripts]
 neo-baseline = "neo.baseline:main"
 neo-check = "neo.check:main"
+neo-crop = "neo.crop:main"
+neo-finetune = "neo.finetune:main"
+neo-final = "neo.final_models:main"
 neo-heads = "neo.head_study:main"
 neo-timing = "neo.cpu_timing:main"
 neo-data = "neo.data.cli:main"

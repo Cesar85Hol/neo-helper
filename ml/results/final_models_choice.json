@@ -1,0 +1,9 @@
+{
+  "frozen": "panderm_large_frozen_logistic_la",
+  "fine_tuned": "panderm_large_lora_lr0.0003_seed2026",
+  "validation_ahead": false,
+  "validation_auc_kept": true,
+  "isic2018_ahead": true,
+  "isic2018_auc_kept": true,
+  "chosen": "panderm_large_frozen_logistic_la"
+}
