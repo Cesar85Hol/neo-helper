@@ -1,6 +1,6 @@
 # 31 — Milestone 3, pacchetto 2: calibrazione e "non so" (piano)
 
-> Piano del pacchetto M3-P2 (issue #17, RQ2), scritto il 1 gennaio 2027 **prima di calcolare qualunque risultato di P2**. In attesa dell'ok di Cesar sulle decisioni in fondo. Dopo l'ok, ogni modifica si scrive in coda con data e motivo.
+> Piano del pacchetto M3-P2 (issue #17, RQ2), scritto il 1 gennaio 2027 **prima di calcolare qualunque risultato di P2**. Cesar ha confermato le decisioni il 2 gennaio 2027, prima di ogni calcolo. Ogni modifica successiva si scrive in coda con data e motivo.
 
 ## In una frase
 Il modello è scelto: PanDerm congelato con la logistica. Ora chiediamo: **le sue probabilità sono oneste, quale soglia usiamo per non perdere tumori e quando deve rispondere "non so"?**
@@ -77,6 +77,15 @@ Ogni punto si riporta come raggiunto o non raggiunto. Le soglie non si cambiano 
 - **Codice:** un modulo nuovo con il suo comando e i suoi test.
 - **A fine pacchetto:** dashboard della M3, riassunto, Word, schede, README, pull request.
 
-## Decisioni per Cesar
-1. **Tumori mancati tra le "non sospette":** al massimo 5% (consigliato).
-2. **"Non so":** al massimo 30% delle lesioni.
+## Decisioni di Cesar (2 gennaio 2027)
+1. **Tumori mancati tra le "non sospette":** al massimo **5%**.
+2. **"Non so":** al massimo **30%** delle lesioni.
+
+## Precisazioni aggiunte prima dei calcoli (2 gennaio 2027)
+- **Punteggio per le soglie:** la somma delle probabilità delle diagnosi maligne nella lettura attuale (diagnosi ugualmente frequenti), la stessa usata in P1. Lo stesso vale per gli insiemi di diagnosi.
+- **Peso delle lesioni:** le quote delle tre risposte si calcolano dando a ogni lesione lo stesso peso, come le soglie. Sono queste a decidere se P2 è riuscito. Accanto si riportano le quote per immagine. La log-loss e l'ECE sono per immagine.
+- **Ordine delle risposte:** una foto insolita riceve "non so" anche se il punteggio sarebbe fuori dalla zona incerta. I tre criteri si verificano sulla risposta completa.
+- **Intervalli:** 1.000 ricampionamenti per lesione, a soglie ferme.
+- **Immagini insolite:** media della distanza coseno dai 16 vettori di addestramento più vicini.
+- **Dati esterni:** si riportano la quota di foto insolite e la quota totale di "non so", nient'altro.
+- **LoRA:** si confrontano solo le due soglie, senza il controllo delle immagini insolite, che usa i vettori congelati.

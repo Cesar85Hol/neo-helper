@@ -35,6 +35,7 @@ dev = [
 # Command-line entry points: `uv run neo-check`.
 [project.scripts]
 neo-baseline = "neo.baseline:main"
+neo-calibrate = "neo.calibration:main"
 neo-check = "neo.check:main"
 neo-crop = "neo.crop:main"
 neo-finetune = "neo.finetune:main"
