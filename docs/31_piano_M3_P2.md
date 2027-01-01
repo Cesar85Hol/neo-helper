@@ -89,3 +89,6 @@ Ogni punto si riporta come raggiunto o non raggiunto. Le soglie non si cambiano 
 - **Immagini insolite:** media della distanza coseno dai 16 vettori di addestramento più vicini.
 - **Dati esterni:** si riportano la quota di foto insolite e la quota totale di "non so", nient'altro.
 - **LoRA:** si confrontano solo le due soglie, senza il controllo delle immagini insolite, che usa i vettori congelati.
+
+## Risultato (2 gennaio 2027)
+I tre criteri sono raggiunti su ISIC 2018: maligne tra le "non sospette" 3,2% [1,2; 5,7], "non so" 23,5% [21,3; 25,7], log-loss invariata perché la regola ha scelto la versione senza correzione. L'intervallo del primo supera il 5%. Un ricalcolo con codice indipendente dà le stesse soglie e le stesse quote. Tutto in [32_riassunto_M3_P2.md](32_riassunto_M3_P2.md) e in `ml/results/calibration_*`.

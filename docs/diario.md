@@ -661,3 +661,17 @@
 ### 2027-01-01, notte — P2: piano
 - Nuovo branch `m3-p2-calibration`, che parte da quello di P1. Scritto il [piano di P2](31_piano_M3_P2.md) prima di ogni risultato: calibrazione, due soglie con zona "non so", controllo delle immagini insolite. Nessun download e nessun addestramento.
 - **In attesa di Cesar:** quota massima di tumori mancati (proposta 5%) e di "non so" (proposta 30%).
+
+## 2027-01-02 — M3, pacchetto P2: calibrazione e "non so"
+- Cesar ha unito la pull request di P1 (#49) e ha confermato i limiti di P2: **al massimo il 5% di tumori mancati e il 30% di "non so"**.
+- **Codice:** nuovo `ml/neo/calibration.py` (`neo-calibrate`), 12 test nuovi. Salvato prima di vedere i risultati.
+- **Tre risposte:** non sospetta sotto 0,13, sospetta sopra 0,73, "non so" in mezzo o se la foto è insolita.
+- **Su ISIC 2018, senza ritocchi:** maligne mancate 3,2% [1,2; 5,7], "non so" 23,5%. Obiettivi raggiunti, ma l'intervallo del primo supera il 5%. Ricontrollato con un codice indipendente.
+- **Calibrazione:** rimettendo le frequenze vere lo scarto medio del rischio scende dall'8,1 al 3,3%. La temperatura non entra: in validazione guadagna 0,005, serviva 0,01.
+- **Foto insolite:** riconosce tutte le foto cliniche ma solo il 32% dei carcinomi squamocellulari. Scatta sul 23–40% delle foto dermoscopiche di altri centri: in P3 i "non so" possono superare il 30%.
+- **LoRA** non mostra un vantaggio sui melanomi nemmeno con le soglie.
+- **Documenti:** [32_riassunto_M3_P2.md](32_riassunto_M3_P2.md), dashboard M3 con la scheda "Soglie e «non so»", schede, README, Word `M3_P2_calibrazione_e_non_so.docx` e `M3_P2_schede_del_codice.docx`.
+
+### Prossimi passi
+1. Push e pull request di P2, con il permesso di Cesar.
+2. P3: provare modello e soglie, senza ritoccarli, sul test di HAM10000 e sui test esterni, anche per fototipo.

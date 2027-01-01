@@ -187,3 +187,9 @@ build "M3_P1_fine_tuning_e_LoRA.docx" "Milestone 3, pacchetto 1 — fine-tuning,
 
 build "M3_P1_schede_del_codice.docx" "Milestone 3 — schede del codice (aggiornate a P1)" \
   docs/30_schede_codice_M3.md
+
+build "M3_P2_calibrazione_e_non_so.docx" "Milestone 3, pacchetto 2 — calibrazione, soglie e non so" \
+  docs/32_riassunto_M3_P2.md
+
+build "M3_P2_schede_del_codice.docx" "Milestone 3 — schede del codice (aggiornate a P2)" \
+  docs/30_schede_codice_M3.md

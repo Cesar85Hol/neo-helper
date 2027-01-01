@@ -81,7 +81,7 @@ Deliverable: script di download riproducibili, registro dati con **licenza e fon
 Deliverable: modello calibrato con "non so", spiegazioni verificate, report di valutazione esterna e per sottogruppi (RQ1, RQ2, RQ3, RQ6).
 - [x] Esperimento di **fine-tuning** (ultimi blocchi o LoRA) contro backbone congelato letto con la testa migliore di P4d; scelta finale del backbone e della testa; percorso con licenza libera (M3.1). Esito: resta PanDerm congelato + logistica, [28](28_riassunto_M3_P1.md)
 - [ ] **Segmentazione** (U-Net o MedSAM, da scegliere), contando i fallimenti (Jaccard < 0,65) (M3.2)
-- [ ] **Calibrazione** (temperature scaling, ECE), **insiemi conformal** (anche per classe) e **controllo fuori distribuzione**; test con le lesioni sconosciute di BCN20000; tumori mancati (M3.3, RQ2)
+- [x] **Calibrazione** (temperature scaling, ECE), **insiemi conformal** (anche per classe) e **controllo fuori distribuzione**; test con una diagnosi mai vista (carcinoma squamocellulare di BCN20000); tumori mancati (M3.3, RQ2). Esito: tre risposte, 3,2% di maligne mancate su ISIC 2018, [32](32_riassunto_M3_P2.md). I fototipi passano a M3.5
 - [ ] **Spiegabilità** (M3.4, RQ3):
   - Grad-CAM (variante per ViT) con **test di sanità**;
   - **concetti MONET** validati su Derm7pt e sulle annotazioni di Chanda;

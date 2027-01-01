@@ -1,0 +1,40 @@
+{
+  "cross_validated_log_loss": {
+    "none": 0.40014860487608617,
+    "temperature": 0.3955651070045065,
+    "temperature_bias": 0.3959354401018454
+  },
+  "chosen_calibration": "none",
+  "temperature": 1.0,
+  "bias": {
+    "akiec": 0.0,
+    "bcc": 0.0,
+    "bkl": 0.0,
+    "df": 0.0,
+    "mel": 0.0,
+    "nv": 0.0,
+    "vasc": 0.0
+  },
+  "low_threshold": 0.13191699800240372,
+  "high_threshold": 0.7326895233286598,
+  "lora_low_threshold": 0.0177992596512368,
+  "lora_high_threshold": 0.498168539,
+  "set_limits": {
+    "akiec": 0.1726111534325368,
+    "bcc": 0.20068676646896097,
+    "bkl": 0.09758284175683289,
+    "df": 0.0039375300044577006,
+    "mel": 0.0934335263476414,
+    "nv": 0.30319501712221614,
+    "vasc": 0.6281367033297902
+  },
+  "unusual_distance": 0.07526411861181259,
+  "isic2018": {
+    "missed_malignant": 0.03247261345852895,
+    "missed_malignant_ok": true,
+    "missed_malignant_interval_ok": false,
+    "unknown": 0.2353382433169667,
+    "unknown_ok": true,
+    "calibration_ok": true
+  }
+}
