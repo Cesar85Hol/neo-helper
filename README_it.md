@@ -43,7 +43,12 @@ La documentazione di ricerca in `docs/` è scritta in italiano.
 | [docs/15_riassunto_M2_P4.md](docs/15_riassunto_M2_P4.md) | Milestone 2, pacchetto 4: baseline con backbone congelati e risultati (anche in Word `M2_P4_baseline_congelate.docx`) |
 | [docs/16_panderm_in_timm.md](docs/16_panderm_in_timm.md) | Pacchetto 4b in dettaglio: come i pesi di PanDerm sono stati messi in un modello di timm, e cosa permette la licenza (anche in Word `M2_P4b_panderm_in_timm.docx`) |
 | [docs/17_piano_P4d_teste.md](docs/17_piano_P4d_teste.md) | Piano del pacchetto 4d: teste più ricche della regressione logistica sui backbone congelati, dalla letteratura di oggi (anche in Word `M2_P4d_piano_teste.docx`) |
-| [docs/dashboard/](docs/dashboard/) | Dashboard interattive in italiano, inglese e spagnolo: `neo_helper_M1.html` (uscita dalla M1) e `neo_helper_M2.html` (M2: dati, codice e test collegati; fatti rigenerati dal codice) |
+| [docs/26_chiusura_M2.md](docs/26_chiusura_M2.md) | **Come siamo usciti dalla Milestone 2**: cosa è stato costruito, risultati, decisioni |
+| [docs/27_piano_M3_P1.md](docs/27_piano_M3_P1.md) | Milestone 3, pacchetto 1: piano, regola di scelta scritta prima dei risultati, tutti i numeri |
+| [docs/28_riassunto_M3_P1.md](docs/28_riassunto_M3_P1.md) | Milestone 3, pacchetto 1: riassunto, con LoRA spiegato (anche in Word `M3_P1_fine_tuning_e_LoRA.docx`) |
+| [docs/29_dashboard_M3.md](docs/29_dashboard_M3.md) | Dashboard della M3: cosa mostra e come si aggiorna |
+| [docs/30_schede_codice_M3.md](docs/30_schede_codice_M3.md) | Schede del codice della M3 (anche in Word) |
+| [docs/dashboard/](docs/dashboard/) | Dashboard interattive in italiano, inglese e spagnolo, una per milestone: `neo_helper_M1.html` e `neo_helper_M2.html` (come erano alla chiusura), `neo_helper_M3.html` (in corso: modello finale, LoRA spiegato, risultati, codice) |
 | [docs/annotazione/](docs/annotazione/) | Istruzioni per chi annota (italiano, inglese, spagnolo) |
 | [docs/figures/](docs/figures/) | Storyboard delle decisioni |
 | [docs/audio/](docs/audio/) | Copioni degli episodi audio |
@@ -59,8 +64,8 @@ La documentazione di ricerca in `docs/` è scritta in italiano.
 ## Stato
 - [x] Fase 0 — Impostazione della documentazione
 - [x] Fase 1 — Revisione della letteratura (**Milestone 1 chiusa il 2026-11-10**; riepilogo in [docs/10_dashboard_M1.md](docs/10_dashboard_M1.md))
-- [ ] Fase 2 — Dati e baseline (in corso: fatti ambiente, registro dati, HAM10000 e le prime baseline con backbone congelati)
-- [ ] Fase 3 — Modello e valutazione
+- [x] Fase 2 — Dati e baseline (**Milestone 2 chiusa il 2026-12-31**; riepilogo in [docs/26_chiusura_M2.md](docs/26_chiusura_M2.md))
+- [ ] Fase 3 — Modello e valutazione (in corso: fatto il pacchetto 1, fine-tuning; resta il modello congelato)
 - [ ] Fase 4 — Agenti e MCP
 - [ ] Fase 5 — Web app
 - [ ] Fase 6 — App mobile

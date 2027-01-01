@@ -130,7 +130,7 @@ Calcolata dalla velocità misurata stanotte, tre semi per ricetta, comprese le p
 |---|---|---|---|---|
 | **A**, congelato + logistica | 0,785 | 0,760 | 0,929 | 0,924 |
 | **B**, congelato + testa ad attenzione | 0,828 | 0,771 | 0,934 | 0,932 |
-| **D**, ultimi 4 blocchi | 0,736 | 0,726 | 0,935 | 0,929 |
+| **D**, ultimi 4 blocchi | 0,736 | 0,727 | 0,935 | 0,929 |
 | **E**, LoRA | 0,807 | 0,796 | 0,942 | 0,940 |
 | DINOv2 congelato + logistica | 0,713 | 0,700 | 0,911 | 0,900 |
 | **F**, DINOv2 con LoRA | 0,760 | 0,745 | 0,933 | 0,923 |
@@ -138,7 +138,7 @@ Calcolata dalla velocità misurata stanotte, tre semi per ricetta, comprese le p
 ### La regola, passo per passo
 | Confronto in accuratezza bilanciata | Validazione | ISIC 2018 | Esito |
 |---|---|---|---|
-| B contro A | (non conta) | +0,012 [−0,025; +0,046], avanti nel 75,0% | non basta: resta A |
+| B contro A | (non conta) | +0,011 [−0,025; +0,046], avanti nel 75,0% | non basta: resta A |
 | E contro A | +0,021 [−0,019; +0,061], avanti nell'**85,2%** | +0,036 [+0,002; +0,068], avanti nel 97,8% | serviva il 95% su entrambi: **resta A** |
 
 L'AUC maligno/benigno di E non peggiora su nessuno dei due, quindi quel controllo è superato. Un ricalcolo indipendente, con 5.000 rimescolamenti diversi, dà lo stesso esito: E avanti nell'85,2% e nel 98,1%, B nel 74,3%.
@@ -146,7 +146,7 @@ L'AUC maligno/benigno di E non peggiora su nessuno dei due, quindi quel controll
 ### Che cosa impariamo
 - **LoRA è promettente, ma non confermato in validazione.** È avanti ad A su entrambi gli insiemi e con tutti e tre i semi (accuratezza bilanciata 0,800–0,808 in validazione, 0,788–0,806 su ISIC 2018). In validazione nessun seme, e nemmeno la media dei tre, arriva al 95%.
 - **LoRA ordina meglio i casi, ma nella diagnosi più probabile riconosce meno melanomi:** dal 73,5 al 67,5% in validazione e dal 67,8 al 60,2% su ISIC 2018. Scende anche `akiec`; guadagnano soprattutto i nevi. L'AUC del melanoma invece sale, quindi è anche una questione di soglie (P2).
-- **La testa B non si conferma:** il vantaggio di 0,043 in validazione scende a 0,012 su ISIC 2018. La validazione era già servita per sceglierla.
+- **La testa B non si conferma:** il vantaggio di 0,043 in validazione scende a 0,011 su ISIC 2018. La validazione era già servita per sceglierla.
 - **Riaddestrare gli ultimi 4 blocchi peggiora** l'accuratezza bilanciata. I tre semi ballano molto (0,736–0,793 in validazione).
 - **DINOv2 ci guadagna davvero:** con LoRA +0,047 in validazione e +0,045 su ISIC 2018 rispetto a DINOv2 congelato (avanti nel 97,8% e nel 100%). Resta sotto A di 0,026 e 0,015 in accuratezza bilanciata, con intervalli che comprendono lo zero. È il percorso con licenza libera.
 - **Le probabilità di LoRA sono meno affidabili con il seme 2026:** log-loss bilanciata 0,620 contro 0,584 di A in validazione, 0,655 contro 0,633 su ISIC 2018.

@@ -8,7 +8,9 @@ The dashboard (docs/dashboard/neo_helper_M2.html) has two parts:
   data on disk, counts.
 
 The facts are replaced inside the HTML file, between the FACTS markers, so the
-dashboard always shows the code as it is. Run it after every work package:
+dashboard always shows the code as it is. Milestone 2 is closed (2026-12-31): its
+dashboard stays as it was on that day, and milestone 3 has its own script,
+tools/build_dashboard_m3.py, which reuses the functions below. The command was:
 
     UV_PROJECT_ENVIRONMENT="$HOME/.venvs/neo-helper-ml" \\
         uv run --project ml python tools/build_dashboard_m2.py
@@ -315,7 +317,7 @@ def collect_results() -> list[dict]:
     return pd.read_csv(table).to_dict(orient="records")
 
 
-def collect_git() -> dict:
+def collect_git(milestone: str = "M2") -> dict:
     remote = subprocess.run(
         ["git", "remote", "get-url", "origin"], check=False, cwd=ROOT, capture_output=True, text=True
     ).stdout.strip()
@@ -337,7 +339,7 @@ def collect_git() -> dict:
     ).stdout.split()
     return {
         "remote": remote,
-        "commits": [c for c in commits if c["subject"].startswith("M2")],
+        "commits": [c for c in commits if c["subject"].startswith(milestone)],
         "unpushed": unpushed,
     }
 

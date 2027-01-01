@@ -649,3 +649,10 @@
 ### Prossimi passi
 1. Chiudere P1: riassunto, Word, schede del codice, README nelle tre lingue, dashboard, pull request.
 2. P2: calibrazione e "non so" sul modello scelto.
+
+### 2027-01-01, notte — P1: chiusura
+- Cesar ha chiesto di approfondire **LoRA**, chiudere P1 e andare avanti con P2.
+- **Nuova dashboard della M3** (`docs/dashboard/neo_helper_M3.html`, script `tools/build_dashboard_m3.py`), con una scheda che spiega LoRA: schema, cursore del rango, grafico delle epoche, pregi e limiti. Una dashboard per milestone: quelle di M1 e M2 restano come erano alla chiusura ([29_dashboard_M3.md](29_dashboard_M3.md)).
+- **Documenti:** riassunto [28_riassunto_M3_P1.md](28_riassunto_M3_P1.md), schede [30_schede_codice_M3.md](30_schede_codice_M3.md), README nelle tre lingue, roadmap.
+- **Word nuovi** in `outputs/milestone3/`: `M3_P1_fine_tuning_e_LoRA.docx`, `M3_P1_schede_del_codice.docx`.
+- **Due arrotondamenti corretti nel piano:** ultimi 4 blocchi su ISIC 2018 0,727 (non 0,726); vantaggio della testa ad attenzione su ISIC 2018 0,011 (non 0,012). La scelta non cambia.

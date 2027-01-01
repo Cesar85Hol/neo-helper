@@ -12,6 +12,7 @@ The code is in `ml/neo/data/`:
 | `download.py` | download with verification and safe zip extraction |
 | `registry.py` | format of the common data registry and its checks |
 | `ham10000.py` | converter from HAM10000 to the registry |
+| `isic2018_test.py` | converter of the official ISIC 2018 test set |
 | `cli.py` | the `neo-data` command |
 
 ## Commands
@@ -51,7 +52,7 @@ A file already present with the right size and checksum is not downloaded again.
 | `isic2018_test` | `ISIC2018_Task3_Test_Images.zip` | 421 MB |
 | `isic2018_test` | `ISIC2018_Task3_Test_GroundTruth.csv` | 0.1 MB |
 
-The `isic2018_test` group is the official test set of the ISIC 2018 challenge (task 3), published with its labels in the same Dataverse.
+The `isic2018_test` group is the official test set of the ISIC 2018 challenge (task 3), published with its labels in the same Dataverse. It has a registry of its own (`uv run neo-data registry isic2018_test`): 1,511 images of 1,222 lesions. Milestone 3 uses it to confirm the model choice, never for training.
 
 ### Chanda 2024 annotations
 - **What it is:** dermoscopic criteria localised by dermatologists on HAM10000 images (melanomas and nevi), plus the reader-study data.
