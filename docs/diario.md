@@ -632,6 +632,13 @@
 - **LoRA:** passo 0,0003, 3 epoche. Log-loss 0,502, accuratezza bilanciata 0,833 contro 0,813 del congelato. Dopo la terza epoca impara a memoria.
 - È un segnale debole, senza intervallo di confidenza: decidono validazione e ISIC 2018, con la regola già scritta nel [piano](27_piano_M3_P1.md).
 
+### 2027-01-01, pomeriggio — P1: partono i modelli finali
+- Cesar ha dato l'ok a **PanDerm e poi DINOv2** con la ricetta migliore.
+- **Codice:** nuovo `ml/neo/final_models.py` (`neo-final frozen | train | compare`). Addestra con tre semi, salva solo i pesi cambiati, prevede validazione e ISIC 2018, applica la regola del piano. Il test di HAM10000 non viene mai previsto. 10 test nuovi; **189 test superati**.
+- **Modelli congelati** rifatti per avere anche ISIC 2018: in validazione le previsioni di A, B e DINOv2 sono identiche a quelle di M2 (differenza massima 0).
+- **DINOv2 con LoRA**, prima misura a macchina libera: 0,167 s per immagine, 10,8 GB.
+- Catena lanciata alle 13:26, staccata dall'app: `scripts/m3p1_final.sh` e `logs/m3p1_final.log` in `NEO_DATA_DIR`. Fine stimata verso le 20.
+
 ### Prossimi passi
-1. Scrivere e provare il codice dei modelli finali e del confronto.
-2. Con l'ok di Cesar, addestrarli: circa 3 ore per PanDerm, poi DINOv2.
+1. Leggere i risultati e applicare la regola di scelta.
+2. A fine pacchetto: riassunto, Word, schede del codice, README, dashboard, pull request.

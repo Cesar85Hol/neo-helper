@@ -121,7 +121,7 @@ Calcolata dalla velocità misurata stanotte, tre semi per ricetta, comprese le p
 |---|---|
 | D, ultimi 4 blocchi | circa 35 minuti |
 | E, LoRA | circa 2 ore e mezza |
-| F, DINOv2 con LoRA, se E resta la ricetta migliore | 3–6 ore ⚠️, mai misurato in condizioni pulite |
+| F, DINOv2 con LoRA, se E resta la ricetta migliore | circa 3 ore (misurato: 0,167 s per immagine, 10,8 GB) |
 
 ## Precisazioni aggiunte dopo il primo piano
 - **2026-12-31 — gruppi da 16 immagini** per tutte le ricette. Il primo piano non lo diceva. Per LoRA 32 non è più veloce e occupa quasi il doppio della memoria.
