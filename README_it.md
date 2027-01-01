@@ -48,7 +48,9 @@ La documentazione di ricerca in `docs/` è scritta in italiano.
 | [docs/28_riassunto_M3_P1.md](docs/28_riassunto_M3_P1.md) | Milestone 3, pacchetto 1: riassunto, con LoRA spiegato (anche in Word `M3_P1_fine_tuning_e_LoRA.docx`) |
 | [docs/29_dashboard_M3.md](docs/29_dashboard_M3.md) | Dashboard della M3: cosa mostra e come si aggiorna |
 | [docs/30_schede_codice_M3.md](docs/30_schede_codice_M3.md) | Schede del codice della M3 (anche in Word) |
-| [docs/dashboard/](docs/dashboard/) | Dashboard interattive in italiano, inglese e spagnolo, una per milestone: `neo_helper_M1.html` e `neo_helper_M2.html` (come erano alla chiusura), `neo_helper_M3.html` (in corso: modello finale, LoRA spiegato, risultati, codice) |
+| [docs/31_piano_M3_P2.md](docs/31_piano_M3_P2.md) | Milestone 3, pacchetto 2: piano di calibrazione e "non so", scritto prima dei risultati |
+| [docs/32_riassunto_M3_P2.md](docs/32_riassunto_M3_P2.md) | Milestone 3, pacchetto 2: riassunto, le tre risposte e i risultati (anche in Word `M3_P2_calibrazione_e_non_so.docx`) |
+| [docs/dashboard/](docs/dashboard/) | Dashboard interattive in italiano, inglese e spagnolo, una per milestone: `neo_helper_M1.html` e `neo_helper_M2.html` (come erano alla chiusura), `neo_helper_M3.html` (in corso: modello finale, LoRA spiegato, soglie e "non so", risultati, codice) |
 | [docs/annotazione/](docs/annotazione/) | Istruzioni per chi annota (italiano, inglese, spagnolo) |
 | [docs/figures/](docs/figures/) | Storyboard delle decisioni |
 | [docs/audio/](docs/audio/) | Copioni degli episodi audio |
@@ -65,7 +67,7 @@ La documentazione di ricerca in `docs/` è scritta in italiano.
 - [x] Fase 0 — Impostazione della documentazione
 - [x] Fase 1 — Revisione della letteratura (**Milestone 1 chiusa il 2026-11-10**; riepilogo in [docs/10_dashboard_M1.md](docs/10_dashboard_M1.md))
 - [x] Fase 2 — Dati e baseline (**Milestone 2 chiusa il 2026-12-31**; riepilogo in [docs/26_chiusura_M2.md](docs/26_chiusura_M2.md))
-- [ ] Fase 3 — Modello e valutazione (in corso: fatto il pacchetto 1, fine-tuning; resta il modello congelato)
+- [ ] Fase 3 — Modello e valutazione (in corso: fatti il pacchetto 1, fine-tuning, resta il modello congelato; e il pacchetto 2, calibrazione e "non so")
 - [ ] Fase 4 — Agenti e MCP
 - [ ] Fase 5 — Web app
 - [ ] Fase 6 — App mobile

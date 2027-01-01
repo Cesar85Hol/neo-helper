@@ -48,7 +48,9 @@ La documentación de investigación en `docs/` está escrita en italiano.
 | [docs/28_riassunto_M3_P1.md](docs/28_riassunto_M3_P1.md) | Hito 3, paquete 1: resumen, con LoRA explicado (en italiano, también en Word `M3_P1_fine_tuning_e_LoRA.docx`) |
 | [docs/29_dashboard_M3.md](docs/29_dashboard_M3.md) | Panel del Hito 3: qué muestra y cómo se actualiza (en italiano) |
 | [docs/30_schede_codice_M3.md](docs/30_schede_codice_M3.md) | Fichas del código del Hito 3 (en italiano, también en Word) |
-| [docs/dashboard/](docs/dashboard/) | Paneles interactivos en italiano, inglés y español, uno por hito: `neo_helper_M1.html` y `neo_helper_M2.html` (como estaban al cerrar), `neo_helper_M3.html` (en curso: modelo final, LoRA explicado, resultados, código) |
+| [docs/31_piano_M3_P2.md](docs/31_piano_M3_P2.md) | Hito 3, paquete 2: plan de calibración y "no sé", escrito antes de los resultados (en italiano) |
+| [docs/32_riassunto_M3_P2.md](docs/32_riassunto_M3_P2.md) | Hito 3, paquete 2: resumen, las tres respuestas y los resultados (en italiano, también en Word `M3_P2_calibrazione_e_non_so.docx`) |
+| [docs/dashboard/](docs/dashboard/) | Paneles interactivos en italiano, inglés y español, uno por hito: `neo_helper_M1.html` y `neo_helper_M2.html` (como estaban al cerrar), `neo_helper_M3.html` (en curso: modelo final, LoRA explicado, umbrales y "no sé", resultados, código) |
 | [docs/annotazione/](docs/annotazione/) | Instrucciones para quienes anotan (italiano, inglés, español) |
 | [docs/figures/](docs/figures/) | Guiones gráficos de las decisiones |
 | [docs/audio/](docs/audio/) | Guiones de los episodios de audio |
@@ -65,7 +67,7 @@ La documentación de investigación en `docs/` está escrita en italiano.
 - [x] Fase 0 — Preparación de la documentación
 - [x] Fase 1 — Revisión de la literatura (**Hito 1 cerrado el 2026-11-10**; resumen en [docs/10_dashboard_M1.md](docs/10_dashboard_M1.md))
 - [x] Fase 2 — Datos y líneas base (**Hito 2 cerrado el 2026-12-31**; resumen en [docs/26_chiusura_M2.md](docs/26_chiusura_M2.md))
-- [ ] Fase 3 — Modelo y evaluación (en curso: hecho el paquete 1, ajuste fino; se queda el modelo congelado)
+- [ ] Fase 3 — Modelo y evaluación (en curso: hechos el paquete 1, ajuste fino, se queda el modelo congelado; y el paquete 2, calibración y "no sé")
 - [ ] Fase 4 — Agentes y MCP
 - [ ] Fase 5 — Aplicación web
 - [ ] Fase 6 — Aplicación móvil

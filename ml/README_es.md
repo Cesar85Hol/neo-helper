@@ -50,6 +50,7 @@ Ejecuta las pruebas. Cada prueba aparece con su nombre y su resultado (`PASSED`,
 | `tests/test_panderm.py` | traducción de PanDerm con un ViT pequeño: mismos pesos, sesgo de la atención q-ceros-v, la carga se detiene si un peso falta o tiene la forma errónea, posiciones seno-coseno, posiciones del checkpoint real |
 | `tests/test_finetune.py` | ajuste fino: antes de entrenar el modelo es igual al congelado; un paso cambia solo los pesos elegidos; el quinto reservado nunca divide una lesión; orden de las imágenes conservado; punto de partida y cada época registrados; parar antes no cambia la bajada prevista |
 | `tests/test_final_models.py` | la regla de elección (un modelo gana solo si supera cada control, una comparación ausente lo detiene); ajustes iguales a los mejores de la búsqueda; los pesos guardados reconstruyen el mismo modelo; predicciones de otras imágenes rechazadas |
+| `tests/test_calibration.py` | calibración y "no sé": frecuencias de entrenamiento restituidas exactamente; la temperatura corrige el exceso de confianza; umbral y error de calibración iguales a los cálculos a mano; una lesión cuenta una vez; en casos nuevos simulados los errores quedan de media dentro del 5% prometido; las tres respuestas; conjuntos de diagnósticos; imágenes insólitas; los tres criterios de éxito |
 | `tests/test_crop.py` | recorte de la lesión: cuadrado, contiene la lesión, queda dentro de la imagen; cuadrado central con una máscara vacía; parada si falta una máscara |
 | `tests/test_isic2018_test.py` | prueba de ISIC 2018: registro válido y separado, etiqueta sin imagen excluida, parada ante una clase desconocida, conocido por `neo-data` |
 
@@ -112,6 +113,7 @@ Los conjuntos de datos, las licencias y el formato del registro se describen en 
 | `neo/crop.py` | ¿ayuda recortar alrededor de la lesión? (`neo-crop`) |
 | `neo/finetune.py` | ajuste fino del modelo base, últimos 4 bloques o LoRA, y elección de la tasa de aprendizaje y las épocas (`neo-finetune`) |
 | `neo/final_models.py` | modelos finales con tres semillas, comparación y regla de elección (`neo-final`) |
+| `neo/calibration.py` | probabilidades honestas, dos umbrales para tres respuestas, conjuntos de diagnósticos, imágenes insólitas (`neo-calibrate`) |
 | `tf/` | entorno TensorFlow separado (`~/.venvs/neo-helper-tf`) y script que calcula los vectores de Derm Foundation (paquete P4c) |
 | `results/` | tablas resumen de las líneas base y de los modelos finales (validación e ISIC 2018; nunca la prueba de HAM10000) |
 | `notebooks/` | cuadernos de análisis, guardados sin resultados |
@@ -131,6 +133,7 @@ Los conjuntos de datos, las licencias y el formato del registro se describen en 
 | Medir modelos base y cabezas solo en el procesador (RQ6) | `uv run neo-timing ham10000 --threads 2` |
 | Medir los tiempos de las recetas de ajuste fino, sin guardar nada | `uv run neo-finetune timing` |
 | Comparar los modelos finales y aplicar la regla de elección (minutos) | `uv run neo-final compare` |
+| Calibración, umbrales y "no sé" (segundos) | `uv run neo-calibrate` |
 | Calcular los vectores de Derm Foundation (TensorFlow, procesador, unas 9 horas) | `UV_PROJECT_ENVIRONMENT="$HOME/.venvs/neo-helper-tf" uv run --project tf python tf/embed_derm_foundation.py ham10000` |
 | Ver las ejecuciones en MLflow | `uv run mlflow ui --backend-store-uri "sqlite:///$HOME/neo-helper-data/mlruns/mlflow.db"` |
 | Añadir una biblioteca | `uv add nombre` |

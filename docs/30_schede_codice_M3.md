@@ -1,6 +1,6 @@
 # 30 — Schede del codice della Milestone 3
 
-> Una scheda in parole semplici per ogni file di codice nato nella Milestone 3. Le schede dei file precedenti sono in [14_schede_codice_M2.md](14_schede_codice_M2.md). Aggiornate al pacchetto P1, 1 gennaio 2027.
+> Una scheda in parole semplici per ogni file di codice nato nella Milestone 3. Le schede dei file precedenti sono in [14_schede_codice_M2.md](14_schede_codice_M2.md). Aggiornate al pacchetto P2, 2 gennaio 2027.
 
 ## Il quadro d'insieme
 Il pacchetto P1 segue quattro passi:
@@ -8,6 +8,8 @@ Il pacchetto P1 segue quattro passi:
 2. `crop.py` prova se ritagliare la foto sulla lesione aiuta.
 3. `finetune.py` sa riaddestrare il backbone e sceglie le impostazioni.
 4. `final_models.py` addestra i modelli finali, li confronta e applica la regola.
+
+Il pacchetto P2 aggiunge un file solo, `calibration.py`: non addestra nulla e decide come usare il modello scelto.
 
 Nessuno di questi file legge il test di HAM10000 per valutare un modello.
 
@@ -49,6 +51,23 @@ Nessuno di questi file legge il test di HAM10000 per valutare un modello.
 - **Cosa salva:** solo i pesi cambiati, non tutto PanDerm. Pesi e previsioni restano nella cartella dei dati: la licenza non permette di condividerli. Nel progetto vanno solo le tabelle.
 - **Test:** nove. I più importanti: il modello riaddestrato vince solo se supera tutti i controlli, e i pesi salvati ricostruiscono lo stesso modello.
 
+## Pacchetto P2
+
+### `neo/calibration.py` — il comando `neo-calibrate`
+- **A cosa serve:** trasforma i punteggi del modello in tre risposte, controlla se le probabilità sono oneste e riconosce le foto insolite.
+- **I pezzi principali:**
+  - `natural_scores` rimette le frequenze vere delle diagnosi, che il modello toglie per riconoscere meglio le rare;
+  - `fit_calibration` prova tre correzioni, dalla più semplice alla più ricca. `choose_version` accetta quella più ricca solo se migliora abbastanza;
+  - `lower_threshold` è il cuore. Trova la soglia più alta che lascia sotto di sé al massimo la quota di errori decisa da noi. Conta ogni lesione una volta sola, e con troppo pochi casi non promette nulla;
+  - `fit_thresholds` lo usa due volte: sulle maligne per la soglia bassa, sulle benigne per quella alta;
+  - `fit_sets` lo usa per ogni diagnosi, e ricava l'elenco delle diagnosi possibili;
+  - `distance_to_training` misura quanto una foto è lontana dai 16 casi di addestramento più simili;
+  - `verdict` controlla i tre obiettivi del piano.
+- **Chi vede cosa:** tutto si fissa sulla validazione, poi si controlla su ISIC 2018 senza cambiare nulla. Prima di iniziare, il comando verifica che il modello ridia le stesse previsioni di P1.
+- **Cosa scrive:** cinque tabelle e un riassunto in `ml/results/`, con nome `calibration_*`. Solo numeri, nessuna immagine.
+- **Quanto dura:** pochi secondi.
+- **Test:** dodici. I più importanti: la soglia coincide con un conto fatto a mano, e su casi nuovi simulati gli errori restano in media entro il 5%.
+
 ## Strumenti
 
 ### `tools/build_dashboard_m3.py` — la dashboard della M3
@@ -59,7 +78,7 @@ Nessuno di questi file legge il test di HAM10000 per valutare un modello.
 ## Numeri a oggi
 | Voce | Valore |
 |---|---|
-| Moduli nuovi | 4 |
-| Test nuovi | 26 |
-| Test in tutto | 189, tutti superati |
-| Comandi nuovi | `neo-crop`, `neo-finetune`, `neo-final` |
+| Moduli nuovi | 5 |
+| Test nuovi | 38 |
+| Test in tutto | 201, tutti superati |
+| Comandi nuovi | `neo-crop`, `neo-finetune`, `neo-final`, `neo-calibrate` |

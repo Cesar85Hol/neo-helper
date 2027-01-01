@@ -48,7 +48,9 @@ The research documentation in `docs/` is written in Italian.
 | [docs/28_riassunto_M3_P1.md](docs/28_riassunto_M3_P1.md) | Milestone 3, package 1: summary, with LoRA explained (Italian, also as Word `M3_P1_fine_tuning_e_LoRA.docx`) |
 | [docs/29_dashboard_M3.md](docs/29_dashboard_M3.md) | Milestone 3 dashboard: what it shows and how it is updated (Italian) |
 | [docs/30_schede_codice_M3.md](docs/30_schede_codice_M3.md) | Code cards of milestone 3 (Italian, also as Word) |
-| [docs/dashboard/](docs/dashboard/) | Interactive dashboards in Italian, English and Spanish, one per milestone: `neo_helper_M1.html` and `neo_helper_M2.html` (as they were at closing), `neo_helper_M3.html` (in progress: final model, LoRA explained, results, code) |
+| [docs/31_piano_M3_P2.md](docs/31_piano_M3_P2.md) | Milestone 3, package 2: plan for calibration and "I don't know", written before the results (Italian) |
+| [docs/32_riassunto_M3_P2.md](docs/32_riassunto_M3_P2.md) | Milestone 3, package 2: summary, the three answers and their results (Italian, also as Word `M3_P2_calibrazione_e_non_so.docx`) |
+| [docs/dashboard/](docs/dashboard/) | Interactive dashboards in Italian, English and Spanish, one per milestone: `neo_helper_M1.html` and `neo_helper_M2.html` (as they were at closing), `neo_helper_M3.html` (in progress: final model, LoRA explained, thresholds and "don't know", results, code) |
 | [docs/annotazione/](docs/annotazione/) | Instructions for annotators (Italian, English, Spanish) |
 | [docs/figures/](docs/figures/) | Decision storyboards |
 | [docs/audio/](docs/audio/) | Scripts of the audio episodes |
@@ -65,7 +67,7 @@ The research documentation in `docs/` is written in Italian.
 - [x] Phase 0 — Documentation set-up
 - [x] Phase 1 — Literature review (**Milestone 1 closed on 2026-11-10**; summary in [docs/10_dashboard_M1.md](docs/10_dashboard_M1.md))
 - [x] Phase 2 — Data and baselines (**Milestone 2 closed on 2026-12-31**; summary in [docs/26_chiusura_M2.md](docs/26_chiusura_M2.md))
-- [ ] Phase 3 — Model and evaluation (in progress: package 1, fine-tuning, done; the frozen model stays)
+- [ ] Phase 3 — Model and evaluation (in progress: done package 1, fine-tuning, the frozen model stays; and package 2, calibration and "I don't know")
 - [ ] Phase 4 — Agents and MCP
 - [ ] Phase 5 — Web app
 - [ ] Phase 6 — Mobile app

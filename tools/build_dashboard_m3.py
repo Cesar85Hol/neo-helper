@@ -87,6 +87,26 @@ def collect_results() -> dict:
     }
 
 
+def collect_answers() -> dict:
+    """Package P2: answers, calibration, sets of diagnoses, unusual images."""
+    answers = pd.read_csv(RESULTS / "calibration_answers.csv")
+    curves = pd.read_csv(RESULTS / "calibration_curves.csv")
+    return {
+        "answers": answers.round(8).to_dict(orient="records"),
+        "quality": pd.read_csv(RESULTS / "calibration_quality.csv")
+        .round(8)
+        .to_dict("records"),
+        "curves": curves.round(8).to_dict(orient="records"),
+        "sets": pd.read_csv(RESULTS / "calibration_sets.csv")
+        .round(8)
+        .to_dict("records"),
+        "unseen": pd.read_csv(RESULTS / "calibration_unseen.csv")
+        .round(8)
+        .to_dict("records"),
+        "summary": json.loads((RESULTS / "calibration_summary.json").read_text()),
+    }
+
+
 def main() -> int:
     code, new = collect_code(), added_files()
     tests = collect_tests(set(code["known"]))
@@ -99,6 +119,7 @@ def main() -> int:
         "recipes": collect_recipes(),
         "search": collect_search(),
         "results": collect_results(),
+        "p2": collect_answers(),
     }
     payload = json.dumps(facts, ensure_ascii=False, separators=(",", ":"), default=str)
     html = DASHBOARD.read_text()
