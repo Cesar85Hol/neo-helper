@@ -656,3 +656,8 @@
 - **Documenti:** riassunto [28_riassunto_M3_P1.md](28_riassunto_M3_P1.md), schede [30_schede_codice_M3.md](30_schede_codice_M3.md), README nelle tre lingue, roadmap.
 - **Word nuovi** in `outputs/milestone3/`: `M3_P1_fine_tuning_e_LoRA.docx`, `M3_P1_schede_del_codice.docx`.
 - **Due arrotondamenti corretti nel piano:** ultimi 4 blocchi su ISIC 2018 0,727 (non 0,726); vantaggio della testa ad attenzione su ISIC 2018 0,011 (non 0,012). La scelta non cambia.
+- **Pull request di P1 aperta:** [#49](https://github.com/Cesar85Hol/neo-helper/pull/49). La unisce Cesar.
+
+### 2027-01-01, notte — P2: piano
+- Nuovo branch `m3-p2-calibration`, che parte da quello di P1. Scritto il [piano di P2](31_piano_M3_P2.md) prima di ogni risultato: calibrazione, due soglie con zona "non so", controllo delle immagini insolite. Nessun download e nessun addestramento.
+- **In attesa di Cesar:** quota massima di tumori mancati (proposta 5%) e di "non so" (proposta 30%).
