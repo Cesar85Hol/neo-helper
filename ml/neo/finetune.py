@@ -272,13 +272,22 @@ def fit(
     diagnosis: np.ndarray,
     device: torch.device,
     held_out: tuple[list[Path], np.ndarray] | None = None,
+    stop_after: int | None = None,
 ) -> list[dict]:
-    """Train the model in place. With ``held_out`` it is measured before and after each epoch."""
+    """Train the model in place. With ``held_out`` it is measured before and after each epoch.
+
+    ``stop_after`` ends the training after that many epochs, while the learning
+    rate still follows the decay planned for ``settings.epochs``.
+    """
+    last = settings.epochs if stop_after is None else stop_after
+    if not 1 <= last <= settings.epochs:
+        raise ValueError(f"Cannot stop after epoch {last} of {settings.epochs}.")
     model.to(device)
     targets = torch.as_tensor([model.classes.index(d) for d in diagnosis])
     per_epoch = -(-len(files) // settings.batch_size)
     steps = per_epoch * settings.epochs
     optimiser, schedule = make_optimiser(model, settings, steps)
+    steps = per_epoch * last  # the steps really done, for the progress line
     transform = training_transform(model.backbone)
     generator = np.random.default_rng(settings.seed)
     torch.manual_seed(settings.seed)
@@ -301,7 +310,7 @@ def fit(
     if held_out is not None:
         measure(0, float("nan"))
     began, done = time.perf_counter(), 0
-    for epoch in range(1, settings.epochs + 1):
+    for epoch in range(1, last + 1):
         model.train()
         order = generator.permutation(len(files))
         losses = []
@@ -316,7 +325,7 @@ def fit(
             if done % 25 == 0 or done == steps:
                 left = (time.perf_counter() - began) / done * (steps - done) / 60
                 print(
-                    f"  [{100 * done / steps:3.0f}%] epoch {epoch}/{settings.epochs}, "
+                    f"  [{100 * done / steps:3.0f}%] epoch {epoch}/{last}, "
                     f"loss {np.mean(losses[-25:]):.3f}, about {left:.0f} min left",
                     flush=True,
                 )

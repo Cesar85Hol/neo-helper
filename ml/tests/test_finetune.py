@@ -123,3 +123,26 @@ def test_fit_records_the_starting_point_and_every_epoch(tmp_path, images, diagno
     )
     assert [row["epoch"] for row in history] == [0, 1, 2]
     assert all(np.isfinite(row["balanced_log_loss"]) for row in history)
+
+
+def test_stopping_early_keeps_the_planned_decay(tmp_path, images, diagnosis, monkeypatch):
+    planned = []
+    original = finetune.make_optimiser
+
+    def spy(model, settings, steps):
+        planned.append(steps)
+        return original(model, settings, steps)
+
+    monkeypatch.setattr(finetune, "make_optimiser", spy)
+    files = []
+    for i in range(len(diagnosis)):
+        files.append(tmp_path / f"{i}.png")
+        Image.new("RGB", (32, 32), (i, i, i)).save(files[-1])
+    model, _ = started_model("lora", images, diagnosis)
+    settings = finetune.Settings(recipe="lora", epochs=10, batch_size=10)
+    cpu = torch.device("cpu")
+    history = finetune.fit(model, settings, files, diagnosis, cpu, stop_after=1)
+    assert planned == [30]  # 3 steps for each of the 10 planned epochs
+    assert [row["epoch"] for row in history] == [1]
+    with pytest.raises(ValueError):
+        finetune.fit(model, settings, files, diagnosis, cpu, stop_after=11)
