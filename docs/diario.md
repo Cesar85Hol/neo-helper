@@ -639,6 +639,13 @@
 - **DINOv2 con LoRA**, prima misura a macchina libera: 0,167 s per immagine, 10,8 GB.
 - Catena lanciata alle 13:26, staccata dall'app: `scripts/m3p1_final.sh` e `logs/m3p1_final.log` in `NEO_DATA_DIR`. Fine stimata verso le 20.
 
+### 2027-01-01, sera — P1: risultati e scelta
+- Catena finita alle 19:35 senza errori: nove modelli in circa 6 ore.
+- **Scelta secondo la regola: resta PanDerm congelato + logistica.** LoRA è avanti nel 97,8% dei rimescolamenti su ISIC 2018 ma solo nell'85,2% in validazione; serviva il 95% su entrambi. La testa ad attenzione non si conferma (75%).
+- LoRA migliora l'AUC maligno su entrambi gli insiemi, ma nella diagnosi più probabile riconosce meno melanomi (da 67,8 a 60,2% su ISIC 2018). Gli ultimi 4 blocchi peggiorano.
+- DINOv2 con LoRA migliora molto rispetto a DINOv2 congelato: è il percorso con licenza libera.
+- Esito ricontrollato con un calcolo indipendente. Numeri e limiti nel [piano](27_piano_M3_P1.md).
+
 ### Prossimi passi
-1. Leggere i risultati e applicare la regola di scelta.
-2. A fine pacchetto: riassunto, Word, schede del codice, README, dashboard, pull request.
+1. Chiudere P1: riassunto, Word, schede del codice, README nelle tre lingue, dashboard, pull request.
+2. P2: calibrazione e "non so" sul modello scelto.
